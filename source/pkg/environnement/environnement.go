@@ -1,6 +1,6 @@
 package environnement
 
-import "projet/source/pkg/objet"
+import "simulation-soiree/source/pkg/objet"
 
 // Définition des types pour les zones
 type TypeZone string

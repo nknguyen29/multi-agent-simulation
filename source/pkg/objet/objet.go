@@ -1,6 +1,6 @@
 package objet
 
-import "projet/source/pkg/environnement"
+import "simulation-soiree/source/pkg/environnement"
 
 // Consommable (ex. nourriture, boisson)
 type Consommable struct {

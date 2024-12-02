@@ -1,6 +1,6 @@
 package agent
 
-import "projet/source/pkg/environnement"
+import "simulation-soiree/source/pkg/environnement"
 
 // Agent générique
 type Agent struct {
