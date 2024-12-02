@@ -1,0 +1,97 @@
+@startuml SimulationSoiree
+
+class Zone {
+  -String type
+  -int capaciteMax
+  -List<Stand> stands
+  -List<Participant> participants
+  -Position position
+  +ajouterParticipant(Participant)
+  +retirerParticipant(Participant)
+  +estPleine()
+  +ajouterStand(Stand)
+  +getCapaciteCourante()
+}
+
+enum TypeZone {
+  ENTREE
+  SCENE
+  BAR
+  TOILETTES
+  ESPACE_DANSE
+}
+
+class Agent {
+  -int champVision
+  -Position position
+  +deplacer(Position)
+}
+
+class Participant extends Agent {
+  -float niveauIvresse
+  -float envieBoisson
+  -float envieNourriture
+  -float envieMusique
+  -float besoinEspacePerso
+  -float envieToilette
+  -float budget
+  -List<Participant> amis
+  -int nbBoissonsApportees
+  +evaluerSatisfaction()
+  +consommer(Consommable)
+  +allerToilettes()
+  +eviterParticipant(Participant)
+  +partirSoiree()
+}
+
+class AgentSecurite extends Agent {
+  -Zone zoneAssignee
+  +surveillerZone()
+  +virerParticipant(Participant)
+  +controlerEntree(Participant)
+  +faireRonde()
+}
+
+class EquipeGestion {
+  -List<Stand> stands
+  +gererStands()
+  +ajusterPrix()
+  +gererCapacite()
+}
+
+class Stand {
+  -String type
+  -float prix
+  -int capaciteService
+  -Queue fileAttente
+  -Position position
+  +servir(Participant)
+  +ajusterCapacite(int)
+  +modifierPrix(float)
+}
+
+class Consommable {
+  -String nom
+  -float prix
+  -float tauxIvresse
+  -float tauxSatiete
+}
+
+class Position {
+  -int x
+  -int y
+}
+
+Zone "1" *-- "*" Stand
+Stand "1" *-- "*" Consommable
+EquipeGestion "1" --> "*" Stand : gère
+Participant "*" --> "*" Participant : amis
+AgentSecurite --> Zone : surveille
+Stand "*" --> "*" Participant : sert
+Zone "*" --> "*" Participant : contient
+Zone --> TypeZone
+Position -- Zone
+Position -- Agent
+Position -- Stand
+
+@enduml
