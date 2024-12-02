@@ -66,8 +66,8 @@ func main() {
 	}
 
 	// Afficher les valeurs initialisées
-	fmt.Printf("Agent de sécurité: %+v\n", agentSecurite)
-	fmt.Printf("Stand: %+v\n", stand)
-	fmt.Printf("Participant: %+v\n", participant)
-	fmt.Printf("Zone: %+v\n", zone)
+	fmt.Printf("%+v\n \n", agentSecurite)
+	fmt.Printf("%+v\n \n", stand)
+	fmt.Printf("%+v\n \n", participant)
+	fmt.Printf("%+v\n \n", zone)
 }

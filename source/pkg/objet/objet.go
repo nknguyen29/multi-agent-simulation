@@ -1,6 +1,7 @@
 package objet
 
 import (
+	"fmt"
 	"simulation-soiree/source/pkg/position"
 )
 
@@ -18,4 +19,8 @@ type Stand struct {
 	Prix            float64
 	CapaciteService int
 	Position        position.Position
+}
+
+func (s Stand) String() string {
+	return fmt.Sprintf("Stand{Type: %s, Prix: %.2f, CapaciteService: %d, Position: %s}", s.Type, s.Prix, s.CapaciteService, s.Position)
 }

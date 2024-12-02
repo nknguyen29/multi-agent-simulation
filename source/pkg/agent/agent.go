@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"fmt"
 	"simulation-soiree/source/pkg/environnement"
 	"simulation-soiree/source/pkg/objet"
 	"simulation-soiree/source/pkg/position"
@@ -109,4 +110,20 @@ func (z *Zone) EstPleine() bool {
 
 func (z *Zone) GetCapaciteCourante() int {
 	return len(z.Participants)
+}
+
+func (a Agent) String() string {
+	return fmt.Sprintf("Agent{ChampVision: %d, Position: %s}", a.ChampVision, a.Position)
+}
+
+func (as AgentSecurite) String() string {
+	return fmt.Sprintf("AgentSecurite{Agent: %s, ZoneAssignee: %s}", as.Agent, as.ZoneAssignee)
+}
+
+func (z Zone) String() string {
+	return fmt.Sprintf("Zone{Type: %s, CapaciteMax: %d, Stands: %d, Participants: %d, Position: %s}", z.Type, z.CapaciteMax, len(z.Stands), len(z.Participants), z.Position)
+}
+
+func (p Participant) String() string {
+	return fmt.Sprintf("Participant{Agent: %s, Profil: %+v, NiveauSatisfaction: %+v, Amis: %d, NbBoissonsApportees: %d}", p.Agent, p.Profil, p.NiveauSatisfaction, len(p.Amis), p.NbBoissonsApportees)
 }
