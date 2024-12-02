@@ -21,6 +21,25 @@ enum TypeZone {
   ESPACE_DANSE
 }
 
+class ProfilParticipant {
+  -float envieIvresse
+  -float envieNourriture
+  -float envieMusique
+  -float besoinEspacePerso
+  -float envieToilette
+  -float budget
+}
+
+class NiveauSatisfactionParticipant {
+  -float niveauGlobale
+  -float niveauIvresse
+  -float niveauNourriture
+  -float niveauMusique
+  -float niveauEspacePerso
+  -float niveauToilette
+  -float niveauBudget
+}
+
 class Agent {
   -int champVision
   -Position position
@@ -28,13 +47,8 @@ class Agent {
 }
 
 class Participant extends Agent {
-  -float niveauIvresse
-  -float envieBoisson
-  -float envieNourriture
-  -float envieMusique
-  -float besoinEspacePerso
-  -float envieToilette
-  -float budget
+  -ProfilParticipant profil
+  -NiveauSatisfactionParticipant niveauSatisfaction
   -List<Participant> amis
   -int nbBoissonsApportees
   +evaluerSatisfaction()
@@ -73,8 +87,8 @@ class Stand {
 class Consommable {
   -String nom
   -float prix
-  -float tauxIvresse
-  -float tauxSatiete
+  -float envieIvresse
+  -float envieSatiete
 }
 
 class Position {
@@ -93,5 +107,8 @@ Zone --> TypeZone
 Position -- Zone
 Position -- Agent
 Position -- Stand
+Participant --> Consommable : consomme
+ProfilParticipant -- Participant
+NiveauSatisfactionParticipant -- Participant
 
 @enduml
