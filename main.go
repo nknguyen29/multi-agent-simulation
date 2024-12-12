@@ -2,10 +2,13 @@ package main
 
 import (
 	"fmt"
+	"github.com/hajimehoshi/ebiten/v2"
+	"log"
 	"simulation-soiree/source/pkg/agent"
 	"simulation-soiree/source/pkg/environnement"
 	"simulation-soiree/source/pkg/objet"
 	"simulation-soiree/source/pkg/position"
+	"simulation-soiree/source/pkg/simulation"
 )
 
 func main() {
@@ -70,4 +73,13 @@ func main() {
 	fmt.Printf("%+v\n \n", stand)
 	fmt.Printf("%+v\n \n", participant)
 	fmt.Printf("%+v\n \n", zone)
+
+	sim := simulation.NewSimulation()
+
+	ebiten.SetTPS(10)
+	ebiten.SetWindowSize(800, 800)
+
+	if err := ebiten.RunGame(&sim); err != nil {
+		log.Fatal(err)
+	}
 }
