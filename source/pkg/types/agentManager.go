@@ -45,7 +45,6 @@ func (agMan *AgentManager) GetAgent(id string) (int, *Agent) {
 }
 
 func (agMan *AgentManager) executeResources(request agentToManager) {
-	fmt.Println("Plop")
 	return
 }
 
