@@ -40,13 +40,9 @@ func NewSimulation() Simulation {
 
 	sim := Simulation{}
 
-	fmt.Println(sim)
-
 	sim.Board = types.NewBoard()
 	sim.Board.Generate()
 	sim.Board.AgentManager.Start()
-
-	fmt.Println("BOARD:", sim.Board)
 
 	for i := 0; i < 15; i++ {
 		ag := &types.Agent{
@@ -70,8 +66,6 @@ func NewSimulation() Simulation {
 	sim.ScreenHeight = ScreenHeight
 
 	sim.TPS = 5
-
-	fmt.Println(sim.Board.AgentManager.Agents)
 
 	return sim
 }
