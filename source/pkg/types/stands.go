@@ -4,6 +4,7 @@ type CellType int
 
 const (
 	NONE CellType = iota
+	WALL
 	BAR
 	FOOD
 	MUSIC

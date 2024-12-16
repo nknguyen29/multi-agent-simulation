@@ -10,7 +10,7 @@ import (
 func (s *Simulation) Update() error {
 	ebiten.SetTPS(s.TPS)
 
-	time.Sleep(50 * time.Millisecond)
+	time.Sleep(300 * time.Millisecond)
 
 	var wg sync.WaitGroup
 	for _, agent := range s.Board.AgentManager.Agents {

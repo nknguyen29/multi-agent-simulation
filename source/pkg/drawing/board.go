@@ -66,6 +66,21 @@ func DrawBoard(screen *ebiten.Image, board *TilemapJSON) {
 			opts.GeoM.Reset()
 		}
 	}
+	/*
+		for i := 0; i < 50; i++ {
+			vector.StrokeLine(screen,
+				float32((i)*16),
+				float32(0),
+				float32((i)*16),
+				float32(50*16), 1, colornames.Black, false)
+
+			vector.StrokeLine(screen,
+				float32(0),
+				float32((i)*16),
+				float32(50*16),
+				float32((i)*16), 1, colornames.Black, false)
+		}
+	*/
 }
 
 func DrawAgents(screen *ebiten.Image, agts []*types.Agent) {
@@ -92,7 +107,7 @@ func DrawAgents(screen *ebiten.Image, agts []*types.Agent) {
 			&opts,
 		)
 
-		DrawAgentNeighbor(screen, agt.Position.Position.X, agt.Position.Position.Y)
+		//DrawAgentNeighbor(screen, agt.Position.Position.X, agt.Position.Position.Y)
 
 		opts.GeoM.Reset()
 	}
