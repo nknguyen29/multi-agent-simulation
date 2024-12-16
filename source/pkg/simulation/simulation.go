@@ -27,7 +27,6 @@ type Simulation struct {
 	backgroundColor color.RGBA
 	TPS             int
 
-	Player       *Sprite
 	Sprites      []*Sprite
 	TilemapImage *ebiten.Image
 	Colliders    []image.Rectangle

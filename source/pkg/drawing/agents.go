@@ -7,25 +7,6 @@ import (
 	"image/color"
 )
 
-/*
-func DrawAgent(screen *ebiten.Image, x, y, size float32, ag *typing.Agent) {
-	if ag.Race == typing.SAPIENS {
-		if ag.Body.Age < 10 {
-			drawImage(screen, x, y, size, imgBabySapiens)
-		} else {
-			drawImage(screen, x, y, size/1.25, imgSapiens)
-		}
-	} else {
-		if ag.Body.Age < 10 {
-			drawImage(screen, x, y, size, imgBabyNeanderthal)
-		} else {
-			drawImage(screen, x, y, size/1.25, imgNeanderthal)
-		}
-	}
-}
-
-*/
-
 func DrawAgentNeighbor(screen *ebiten.Image, xCenter, yCenter int) {
 	vector.StrokeLine(screen,
 		float32((xCenter+1)*16),

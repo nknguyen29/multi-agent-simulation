@@ -7,6 +7,18 @@ import (
 )
 
 func (s *Simulation) Draw(screen *ebiten.Image) {
+	if ebiten.IsKeyPressed(ebiten.KeyD) {
+		s.cameraX += 10
+	}
+	if ebiten.IsKeyPressed(ebiten.KeyA) {
+		s.cameraX -= 10
+	}
+	if ebiten.IsKeyPressed(ebiten.KeyS) {
+		s.cameraY += 10
+	}
+	if ebiten.IsKeyPressed(ebiten.KeyW) {
+		s.cameraY -= 10
+	}
 
 	tilemapJSON, err := drawing.NewTilemapJSON("assets/map/mapParking.json")
 	if err != nil {
