@@ -4,13 +4,12 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"simulation-soiree/source/pkg/types"
 	"sync"
-	"time"
 )
 
 func (s *Simulation) Update() error {
+	s.UI.Update()
+	
 	ebiten.SetTPS(s.TPS)
-
-	time.Sleep(300 * time.Millisecond)
 
 	var wg sync.WaitGroup
 	for _, agent := range s.Board.AgentManager.Agents {

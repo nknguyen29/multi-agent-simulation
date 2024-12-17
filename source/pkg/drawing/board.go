@@ -83,7 +83,7 @@ func DrawBoard(screen *ebiten.Image, board *TilemapJSON) {
 	*/
 }
 
-func DrawAgents(screen *ebiten.Image, agts []*types.Agent) {
+func DrawAgents(screen *ebiten.Image, agts []*types.Agent, board *types.Board) {
 	opts := ebiten.DrawImageOptions{}
 
 	rand.Shuffle(len(agts), func(i, j int) {
@@ -91,21 +91,27 @@ func DrawAgents(screen *ebiten.Image, agts []*types.Agent) {
 	})
 	for _, agt := range agts {
 
+		savePos := agt.Position
 		agt.Position.Position.X += rand.Intn(2)
 		agt.Position.Position.X -= rand.Intn(2)
 		agt.Position.Position.Y += rand.Intn(2)
 		agt.Position.Position.Y -= rand.Intn(2)
-		opts.GeoM.Translate(float64(agt.Position.Position.X*16), float64(agt.Position.Position.Y*16))
-		//opts.GeoM.Translate(s.cam.X, s.cam.Y)
 
-		agtSprite := getAgentSprite(agt.SpriteNum)
+		if board.IsValidCell(agt.Position) {
+			opts.GeoM.Translate(float64(agt.Position.Position.X*16), float64(agt.Position.Position.Y*16))
+			//opts.GeoM.Translate(s.cam.X, s.cam.Y)
 
-		screen.DrawImage(
-			agtSprite.SubImage(
-				image.Rect(0, 0, 16, 16),
-			).(*ebiten.Image),
-			&opts,
-		)
+			agtSprite := getAgentSprite(agt.SpriteNum)
+
+			screen.DrawImage(
+				agtSprite.SubImage(
+					image.Rect(0, 0, 16, 16),
+				).(*ebiten.Image),
+				&opts,
+			)
+		} else {
+			agt.Position = savePos
+		}
 
 		//DrawAgentNeighbor(screen, agt.Position.Position.X, agt.Position.Position.Y)
 
