@@ -6,7 +6,7 @@ import (
 
 type Cell struct {
 	Position *Point2D
-	Resource CellType
+	Type     CellType
 	Agents   []*Agent
 }
 

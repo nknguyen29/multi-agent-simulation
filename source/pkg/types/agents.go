@@ -1,5 +1,7 @@
 package types
 
+import "math/rand"
+
 type HumanStats struct {
 	Sociability int
 	Acuity      int
@@ -32,6 +34,7 @@ func (h *Agent) actionToStr() (action string) {
 type Agent struct {
 	ID        string
 	Type      rune
+	Body      HumanBody
 	Stats     HumanStats
 	SpriteNum int
 
@@ -41,6 +44,7 @@ type Agent struct {
 	Target         *Cell
 	MovingToTarget bool
 	CurrentPath    []*Point2D
+	MapVision      [][]Cell
 
 	ComOut agentToManager
 	ComIn  managerToAgent
@@ -53,6 +57,9 @@ type Agent struct {
 	AgentRelation map[string]string
 	AgentCommIn   chan AgentComm
 	FriendGroup   *FriendGroup
+	Terminated    bool
+
+	Behavior HumanActions
 }
 
 type AgentComm struct {
@@ -64,4 +71,64 @@ type AgentComm struct {
 type FriendGroup struct {
 	ID      string
 	members []*Agent
+}
+
+const (
+	DistanceMultiplier = 0.5
+)
+
+func (h *Agent) EvaluateOneCell(cell *Cell) float64 {
+	var score = 1.0
+
+	dist := distance(*h.Position, *cell)
+	score -= dist * DistanceMultiplier
+
+	if cell == nil {
+		return score
+	}
+
+	//switch cell.Type {}
+
+	for _, nb := range h.Board.GetNeighbours(*cell) {
+		if nb.Type == NONE {
+			break
+		}
+	}
+
+	return score
+}
+
+func (h *Agent) BestMove(surroundingCell []*Cell) *Cell {
+	best := 0.
+	indexBest := -1
+	for i, v := range surroundingCell {
+		score := h.EvaluateOneCell(v)
+		if score > best {
+			indexBest = i
+			best = score
+		}
+	}
+
+	if indexBest != -1 && surroundingCell[indexBest].Position.X != h.Position.Position.X && surroundingCell[indexBest].Position.Y != h.Position.Position.Y {
+		return surroundingCell[indexBest]
+	}
+
+	valid := false
+	randCell := &Cell{}
+	for !valid {
+		n := len(surroundingCell)
+		randCell = surroundingCell[rand.Intn(n)]
+		if h.Board.IsValidCell(randCell) && randCell.Type != WALL {
+			valid = true
+		}
+	}
+
+	return randCell
+}
+
+func (h *Agent) UpdateAgent() {
+	h.Terminated = false
+	//h.Perceive()
+	//h.Behavior.Deliberate()
+	//h.Behavior.Act()
 }

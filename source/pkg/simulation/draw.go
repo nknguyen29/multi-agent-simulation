@@ -7,17 +7,18 @@ import (
 )
 
 func (s *Simulation) Draw(screen *ebiten.Image) {
+
 	if ebiten.IsKeyPressed(ebiten.KeyD) {
-		s.cameraX += 10
+		s.Board.AgentManager.Agents[0].Position.Position.X += 1
 	}
 	if ebiten.IsKeyPressed(ebiten.KeyA) {
-		s.cameraX -= 10
+		s.Board.AgentManager.Agents[0].Position.Position.X -= 1
 	}
 	if ebiten.IsKeyPressed(ebiten.KeyS) {
-		s.cameraY += 10
+		s.Board.AgentManager.Agents[0].Position.Position.Y += 1
 	}
 	if ebiten.IsKeyPressed(ebiten.KeyW) {
-		s.cameraY -= 10
+		s.Board.AgentManager.Agents[0].Position.Position.Y -= 1
 	}
 
 	tilemapJSON, err := drawing.NewTilemapJSON("assets/map/mapParking.json")
@@ -26,5 +27,9 @@ func (s *Simulation) Draw(screen *ebiten.Image) {
 	}
 
 	drawing.DrawBoard(screen, tilemapJSON)
-	drawing.DrawAgents(screen, s.Board.AgentManager.Agents)
+	drawing.DrawAgents(screen, s.Board.AgentManager.Agents, s.Board)
+
+	if !ebiten.IsKeyPressed(ebiten.KeySpace) {
+		s.UI.Draw(screen)
+	}
 }

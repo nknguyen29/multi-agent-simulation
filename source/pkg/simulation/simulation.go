@@ -2,6 +2,7 @@ package simulation
 
 import (
 	"fmt"
+	"github.com/ebitenui/ebitenui"
 	"github.com/hajimehoshi/ebiten/v2"
 	"image"
 	"image/color"
@@ -26,6 +27,7 @@ type Simulation struct {
 	ScreenHeight    int
 	backgroundColor color.RGBA
 	TPS             int
+	Paused          bool
 
 	Sprites      []*Sprite
 	TilemapImage *ebiten.Image
@@ -33,6 +35,8 @@ type Simulation struct {
 
 	cameraX, cameraY float64
 	zoomFactor       float64
+
+	UI *ebitenui.UI
 }
 
 func NewSimulation() Simulation {
@@ -43,10 +47,10 @@ func NewSimulation() Simulation {
 	sim.Board.Generate()
 	sim.Board.AgentManager.Start()
 
-	for i := 0; i < 15; i++ {
+	for i := 0; i < 1; i++ {
 		ag := &types.Agent{
 			ID:             fmt.Sprintf("ag-%d", i),
-			Position:       sim.Board.Cases[25+i][25+i],
+			Position:       sim.Board.Cases[20][10],
 			SpriteNum:      rand.Intn(9),
 			Target:         nil,
 			MovingToTarget: false,
