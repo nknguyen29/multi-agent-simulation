@@ -26,8 +26,21 @@ func (s *Simulation) Draw(screen *ebiten.Image) {
 		log.Fatal(err)
 	}
 
-	drawing.DrawBoard(screen, tilemapJSON)
-	drawing.DrawAgents(screen, s.Board.AgentManager.Agents, s.Board)
+	tileUIJSON, err := drawing.NewTilemapJSON("assets/UI/uiMap.json")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if s.SelectedAgent != "" {
+		_, ag := s.Board.AgentManager.GetAgent(s.SelectedAgent)
+		drawing.DrawBoard(screen, tilemapJSON)
+		drawing.DrawUI(screen, tileUIJSON, ag)
+		drawing.DrawAgents(screen, s.Board.AgentManager.Agents, ag)
+	} else {
+		drawing.DrawBoard(screen, tilemapJSON)
+		drawing.DrawUI(screen, tileUIJSON, nil)
+		drawing.DrawAgents(screen, s.Board.AgentManager.Agents, nil)
+	}
 
 	if !ebiten.IsKeyPressed(ebiten.KeySpace) {
 		s.UI.Draw(screen)

@@ -2,7 +2,6 @@ package types
 
 import (
 	"encoding/json"
-	"fmt"
 	"log"
 	"os"
 )
@@ -117,18 +116,13 @@ func (b *Board) IsValidCell(cell *Cell) bool {
 		return false
 	}
 
-	fmt.Println("Cell:", cell)
-
-	if b.Cases[cell.Position.X][cell.Position.X].Type == WALL {
-		fmt.Println("Wall hit")
+	if cell.Type == WALL {
 		return false
 	}
 
-	if cell.Position.X < 0 || cell.Position.X >= 49 || cell.Position.Y < 0 || cell.Position.Y >= 49 {
-		fmt.Println("false")
+	if cell.Position.X < 1 || cell.Position.X >= 49 || cell.Position.Y < 6 || cell.Position.Y >= 49 {
 		return false
 	}
 
-	fmt.Println("true")
 	return true
 }

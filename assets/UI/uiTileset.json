@@ -1,0 +1,14 @@
+{ "columns":44,
+ "image":"..\/..\/..\/..\/..\/..\/..\/Downloads\/Humble Gift - v1.3\/PNG\/SpriteSheet.png",
+ "imageheight":2160,
+ "imagewidth":704,
+ "margin":0,
+ "name":"UI",
+ "spacing":0,
+ "tilecount":5940,
+ "tiledversion":"1.11.0",
+ "tileheight":16,
+ "tilewidth":16,
+ "type":"tileset",
+ "version":"1.10"
+}

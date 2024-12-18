@@ -19,6 +19,10 @@ type StackAction []Action
 const (
 	NOOP Action = iota
 	MOVE
+	EAT
+	DRINK
+	DANCE
+	PEE
 )
 
 func (h *Agent) actionToStr() (action string) {
@@ -40,11 +44,13 @@ type Agent struct {
 
 	Board *Board
 
-	Position       *Cell
-	Target         *Cell
-	MovingToTarget bool
-	CurrentPath    []*Point2D
-	MapVision      [][]Cell
+	Position        *Cell
+	Target          *Cell
+	MovingToTarget  bool
+	MovingDirection int
+	FrameCount      int
+	CurrentPath     []*Point2D
+	MapVision       [][]Cell
 
 	ComOut agentToManager
 	ComIn  managerToAgent

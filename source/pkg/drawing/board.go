@@ -3,6 +3,7 @@ package drawing
 import (
 	"encoding/json"
 	"github.com/hajimehoshi/ebiten/v2"
+	"golang.org/x/image/colornames"
 	"image"
 	"image/color"
 	"math/rand"
@@ -83,38 +84,82 @@ func DrawBoard(screen *ebiten.Image, board *TilemapJSON) {
 	*/
 }
 
-func DrawAgents(screen *ebiten.Image, agts []*types.Agent, board *types.Board) {
+func DrawUI(screen *ebiten.Image, ui *TilemapJSON, agent *types.Agent) {
 	opts := ebiten.DrawImageOptions{}
+
+	for _, layer := range ui.Layers {
+		for index, id := range layer.Data {
+			x := index % layer.Width
+			y := index / layer.Width
+
+			x *= 16
+			y *= 16
+
+			srcX := (id - 1) % 44
+			srcY := (id - 1) / 44
+
+			srcX *= 16
+			srcY *= 16
+
+			opts.GeoM.Translate(float64(x), float64(y))
+
+			//opts.GeoM.Translate(s.Cam.X, s.Cam.Y)
+
+			screen.DrawImage(
+				imgUISheet.SubImage(image.Rect(srcX, srcY, srcX+16, srcY+16)).(*ebiten.Image),
+				&opts,
+			)
+
+			opts.GeoM.Reset()
+		}
+	}
+
+	if agent != nil {
+		agtSprite := getAgentSprite(agent.SpriteNum)
+		drawImage(screen, 53, 33, agent.MovingDirection, agent.FrameCount, 2, agtSprite)
+	}
+}
+
+func DrawAgents(screen *ebiten.Image, agts []*types.Agent, agent *types.Agent) {
 
 	rand.Shuffle(len(agts), func(i, j int) {
 		agts[i], agts[j] = agts[j], agts[i]
 	})
 	for _, agt := range agts {
+		x := agt.Position.Position.X
+		y := agt.Position.Position.Y
+		agtSprite := getAgentSprite(agt.SpriteNum)
+		drawImage(screen, x, y, agt.MovingDirection, agt.FrameCount, 1, agtSprite)
 
-		savePos := agt.Position
-		agt.Position.Position.X += rand.Intn(2)
-		agt.Position.Position.X -= rand.Intn(2)
-		agt.Position.Position.Y += rand.Intn(2)
-		agt.Position.Position.Y -= rand.Intn(2)
-
-		if board.IsValidCell(agt.Position) {
-			opts.GeoM.Translate(float64(agt.Position.Position.X*16), float64(agt.Position.Position.Y*16))
-			//opts.GeoM.Translate(s.cam.X, s.cam.Y)
-
-			agtSprite := getAgentSprite(agt.SpriteNum)
-
-			screen.DrawImage(
-				agtSprite.SubImage(
-					image.Rect(0, 0, 16, 16),
-				).(*ebiten.Image),
-				&opts,
-			)
-		} else {
-			agt.Position = savePos
+		if agt.CurrentPath != nil && len(agt.CurrentPath) > 0 {
+			x0, y0 := agt.Position.Position.X*16+8, agt.Position.Position.Y*16+8
+			x1, y1 := agt.CurrentPath[0].X*16+8, agt.CurrentPath[0].Y*16+8
+			DrawLine(screen, float32(x0), float32(y0), float32(x1), float32(y1), 2, colornames.Red)
+			for i := 0; i < len(agt.CurrentPath)-1; i++ {
+				xa, ya := agt.CurrentPath[i].X*16+8, agt.CurrentPath[i].Y*16+8
+				xb, yb := agt.CurrentPath[i+1].X*16+8, agt.CurrentPath[i+1].Y*16+8
+				DrawLine(screen, float32(xa), float32(ya), float32(xb), float32(yb), 2, colornames.Red)
+			}
 		}
 
-		//DrawAgentNeighbor(screen, agt.Position.Position.X, agt.Position.Position.Y)
+		if agt == agent {
+			x0, y0 := agt.Position.Position.X*16, agt.Position.Position.Y*16
+			x1, y1 := agt.Position.Position.X*16+16, agt.Position.Position.Y*16+16
 
-		opts.GeoM.Reset()
+			DrawLine(screen, float32(x0), float32(y0), float32(x0), float32(y1), 4, colornames.Green)
+			DrawLine(screen, float32(x0), float32(y0), float32(x1), float32(y0), 4, colornames.Green)
+			DrawLine(screen, float32(x1), float32(y0), float32(x1), float32(y1), 4, colornames.Green)
+			DrawLine(screen, float32(x0), float32(y1), float32(x1), float32(y1), 4, colornames.Green)
+		}
 	}
+}
+
+func drawImage(screen *ebiten.Image, x, y, pos, frame int, size float32, img *ebiten.Image) {
+	op := &ebiten.DrawImageOptions{}
+	op.GeoM.Scale(float64(size), float64(size))
+	op.GeoM.Translate(float64(x*16), float64(y*16))
+	screen.DrawImage(img.SubImage(
+		image.Rect(pos*16, frame*16, pos*16+16, frame*16+16),
+		//image.Rect(0, 0, 16, 16),
+	).(*ebiten.Image), op)
 }

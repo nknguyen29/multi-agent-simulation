@@ -77,8 +77,8 @@ func main() {
 	sim := simulation.NewSimulation()
 
 	sim.UI = simulation.BuildUI(&sim)
-	ebiten.SetTPS(3)
-	ebiten.SetWindowSize(800, 800)
+	ebiten.SetTPS(20)
+	ebiten.SetWindowSize(1136, 800)
 
 	if err := ebiten.RunGame(&sim); err != nil {
 		log.Fatal(err)
