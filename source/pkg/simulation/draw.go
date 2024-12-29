@@ -35,11 +35,11 @@ func (s *Simulation) Draw(screen *ebiten.Image) {
 		_, ag := s.Board.AgentManager.GetAgent(s.SelectedAgent)
 		drawing.DrawBoard(screen, tilemapJSON)
 		drawing.DrawUI(screen, tileUIJSON, ag)
-		drawing.DrawAgents(screen, s.Board.AgentManager.Agents, ag)
+		drawing.DrawAgents(screen, s.Board.AgentManager.Agents, ag, s.Debug)
 	} else {
 		drawing.DrawBoard(screen, tilemapJSON)
 		drawing.DrawUI(screen, tileUIJSON, nil)
-		drawing.DrawAgents(screen, s.Board.AgentManager.Agents, nil)
+		drawing.DrawAgents(screen, s.Board.AgentManager.Agents, nil, s.Debug)
 	}
 
 	if !ebiten.IsKeyPressed(ebiten.KeySpace) {

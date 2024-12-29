@@ -52,7 +52,7 @@ func NewSimulation() Simulation {
 
 	for i := 0; i < 15; i++ {
 		ag := &types.Agent{
-			ID:             fmt.Sprintf("ag-%d", i),
+			ID:             fmt.Sprintf("student-%d", i),
 			Position:       sim.Board.Cases[20][12],
 			SpriteNum:      rand.Intn(9),
 			Target:         nil,
