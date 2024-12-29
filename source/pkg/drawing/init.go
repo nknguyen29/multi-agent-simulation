@@ -7,9 +7,7 @@ import (
 	"log"
 )
 
-var imgTileSheet *ebiten.Image
-
-var imgUISheet *ebiten.Image
+var imgTileSheet, imgFoodSheet, imgUISheet *ebiten.Image
 
 func getAgentSprite(id int) *ebiten.Image {
 	sprite, _, err := ebitenutil.NewImageFromFile(fmt.Sprintf("assets/characters/studentSprite%d.png", id))
@@ -41,4 +39,10 @@ func init() {
 		log.Fatal(err)
 	}
 	imgUISheet = uisheet
+
+	foodSheet, _, err := ebitenutil.NewImageFromFile("assets/UI/stats/food_items16x16.png")
+	if err != nil {
+		log.Fatal(err)
+	}
+	imgFoodSheet = foodSheet
 }

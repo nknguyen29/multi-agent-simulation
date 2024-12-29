@@ -16,6 +16,12 @@ func (s *Simulation) Update() error {
 
 	ebiten.SetTPS(s.TPS)
 
+	for _, agent := range s.Board.AgentManager.Agents {
+		if agent.Position != nil {
+			s.Board.Cases[agent.Position.Position.X][agent.Position.Position.Y].Agents = append(s.Board.Cases[agent.Position.Position.X][agent.Position.Position.Y].Agents, agent)
+		}
+	}
+
 	var wg sync.WaitGroup
 	for _, agent := range s.Board.AgentManager.Agents {
 		wg.Add(1)
@@ -28,56 +34,58 @@ func (s *Simulation) Update() error {
 				rander := rand.Intn(4)
 				switch rander {
 				case 0:
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x-1][y].Position)
-					if agent.MovingDirection == 2 {
-						agent.FrameCount++
-					} else {
-						agent.MovingDirection = 2
-						agent.FrameCount = 0
+					tmp := s.Board.Cases[x-1][y]
+					if s.Board.IsValidCell(tmp) {
+						agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
 					}
-
 				case 1:
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x][y-1].Position)
-					if agent.MovingDirection == 1 {
-						agent.FrameCount++
-					} else {
-						agent.MovingDirection = 1
-						agent.FrameCount = 0
+					tmp := s.Board.Cases[x][y-1]
+					agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
+					if s.Board.IsValidCell(tmp) {
+						agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
 					}
 				case 2:
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x+1][y].Position)
-					if agent.MovingDirection == 3 {
-						agent.FrameCount++
-					} else {
-						agent.MovingDirection = 3
-						agent.FrameCount = 0
+					tmp := s.Board.Cases[x+1][y]
+					agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
+					if s.Board.IsValidCell(tmp) {
+						agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
 					}
 				case 3:
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x][y+1].Position)
-					if agent.MovingDirection == 0 {
-						agent.FrameCount++
-					} else {
-						agent.MovingDirection = 0
-						agent.FrameCount = 0
+					tmp := s.Board.Cases[x][y+1]
+					agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
+					if s.Board.IsValidCell(tmp) {
+						agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
 					}
 				}
-				/*
+				if len(agent.CurrentPath) != 0 {
 					for i := 0; i < 10; i++ {
 						curentX := agent.CurrentPath[len(agent.CurrentPath)-1].X
 						curentY := agent.CurrentPath[len(agent.CurrentPath)-1].Y
 						secondrander := rand.Intn(4)
 						switch secondrander {
 						case 0:
-							agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[curentX-1][curentY].Position)
+							tmp := s.Board.Cases[curentX-1][curentY]
+							if s.Board.IsValidCell(tmp) {
+								agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
+							}
 						case 1:
-							agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[curentX][curentY-1].Position)
+							tmp := s.Board.Cases[curentX][curentY-1]
+							if s.Board.IsValidCell(tmp) {
+								agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
+							}
 						case 2:
-							agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[curentX+1][curentY].Position)
+							tmp := s.Board.Cases[curentX+1][curentY]
+							if s.Board.IsValidCell(tmp) {
+								agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
+							}
 						case 3:
-							agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[curentX][curentY+1].Position)
+							tmp := s.Board.Cases[curentX][curentY+1]
+							if s.Board.IsValidCell(tmp) {
+								agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
+							}
 						}
 					}
-				*/
+				}
 				/*
 					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x+1][y].Position)
 					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x+2][y].Position)
@@ -94,22 +102,32 @@ func (s *Simulation) Update() error {
 
 				*/
 
+			} else {
+				newX := agent.CurrentPath[0].X
+				newY := agent.CurrentPath[0].Y
+
+				if newX-agent.Position.Position.X < 0 {
+					agent.MovingDirection = 2
+				} else if newX-agent.Position.Position.X > 0 {
+					agent.MovingDirection = 3
+				} else if newY-agent.Position.Position.Y > 0 {
+					agent.MovingDirection = 0
+				} else if newY-agent.Position.Position.Y < 0 {
+					agent.MovingDirection = 1
+				}
+
+				agent.Position = s.Board.Cases[newX][newY]
+				agent.FrameCount++
+
+				if agent.FrameCount == 3 {
+					agent.FrameCount = 0
+				}
+
+				if !s.Board.IsValidCell(agent.Position) {
+					agent.Position = s.Board.Cases[x][y]
+				}
+				agent.CurrentPath = agent.CurrentPath[1:]
 			}
-
-			newX := agent.CurrentPath[0].X
-			newY := agent.CurrentPath[0].Y
-
-			agent.Position = s.Board.Cases[newX][newY]
-			agent.FrameCount++
-
-			if agent.FrameCount == 3 {
-				agent.FrameCount = 0
-			}
-
-			if !s.Board.IsValidCell(agent.Position) {
-				agent.Position = s.Board.Cases[x][y]
-			}
-			agent.CurrentPath = agent.CurrentPath[1:]
 
 			//a.UpdateAgent()
 		}(agent)

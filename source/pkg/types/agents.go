@@ -1,6 +1,9 @@
 package types
 
-import "math/rand"
+import (
+	"fmt"
+	"math/rand"
+)
 
 type HumanStats struct {
 	Sociability int
@@ -10,6 +13,9 @@ type HumanStats struct {
 type HumanBody struct {
 	Hungriness  float64
 	Thirstiness float64
+	DanceDesire float64
+	PeeNeed     float64
+	Drunkenness float64
 }
 
 type Action int
@@ -25,12 +31,26 @@ const (
 	PEE
 )
 
+func (h *Agent) MoveToHexagon(cell *Cell) {
+	h.Position = cell
+	h.Body.Hungriness += 0.2
+	h.Body.Thirstiness += 0.4
+}
+
 func (h *Agent) actionToStr() (action string) {
 	switch h.Action {
 	case NOOP:
 		action = "NOOP"
 	case MOVE:
 		action = "MOVE"
+	case EAT:
+		action = "EAT"
+	case DRINK:
+		action = "DRINK"
+	case DANCE:
+		action = "DANCE"
+	case PEE:
+		action = "PEE"
 	}
 	return
 }
@@ -132,9 +152,31 @@ func (h *Agent) BestMove(surroundingCell []*Cell) *Cell {
 	return randCell
 }
 
+func (h *Agent) Perceive() {
+	listHumans := make([]*Agent, 0)
+	cases := make([]*Cell, 0)
+	cases = append(cases, h.Position)
+	cases = append(cases, h.Board.GetNeighbours(*h.Position)...)
+	for _, v := range cases {
+		for _, p := range v.Agents {
+			fmt.Println("cases", v)
+			listHumans = append(listHumans, p)
+		}
+	}
+	h.Neighbours = listHumans
+	fmt.Println("h.Neighbours", h.Neighbours)
+	for _, v := range h.Behavior.GetNeighboursWithinAcuity() {
+		fmt.Println("accuity", v)
+		if v == nil {
+			continue
+		}
+		h.MapVision[v.Position.X][v.Position.Y] = *v
+	}
+}
+
 func (h *Agent) UpdateAgent() {
 	h.Terminated = false
-	//h.Perceive()
+	h.Perceive()
 	//h.Behavior.Deliberate()
 	//h.Behavior.Act()
 }

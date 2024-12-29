@@ -177,7 +177,7 @@ func newAgentChoice(sim *Simulation) *widget.List {
 	agents := makeAgentList(sim)
 
 	padding := widget.NewInsetsSimple(1)
-	padding.Right = 100
+	padding.Right = 10
 
 	list := widget.NewList(
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(

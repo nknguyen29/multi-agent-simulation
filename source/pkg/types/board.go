@@ -2,6 +2,7 @@ package types
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 )
@@ -107,6 +108,8 @@ func (b *Board) GetNeighbours(cell Cell) []*Cell {
 	addIfExist(cell.Position.X, cell.Position.Y-1)
 	addIfExist(cell.Position.X+1, cell.Position.Y)
 	addIfExist(cell.Position.X, cell.Position.Y+1)
+
+	fmt.Println("neighbours", neighbours)
 
 	return neighbours
 }
