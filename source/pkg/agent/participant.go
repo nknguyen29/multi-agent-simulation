@@ -4,128 +4,297 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"simulation-soiree/source/pkg/objet"
+	"simulation-soiree/source/pkg/object"
 	"time"
 )
 
-// Participant
+// Participant represents an individual at the party
 type Participant struct {
 	Agent
-	Profil            ProfilParticipant
-	Etat              EtatParticipant
-	Satisfaction      SatisfactionJauges
-	Amis              []*Participant
-	BoissonsApportees []objet.Consommable
-	DerniereMiseAJour time.Time
+	Profile        ParticipantProfile
+	State          ParticipantState
+	Satisfaction   SatisfactionGauges
+	Friends        []*Participant
+	Group          *FriendGroup
+	TimeSinceAlone time.Time
+	BroughtDrinks  []object.Consumable
+	LastUpdate     time.Time
 }
 
-// Méthodes du Participant
-func (p *Participant) MettreAJourEtat(dt time.Duration) {
-	tempsEcoule := time.Since(p.DerniereMiseAJour)
+// UpdateState updates the participant's state based on time elapsed
+func (p *Participant) UpdateState(dt time.Duration) {
+	timeElapsed := time.Since(p.LastUpdate)
+	metabolismFactor := p.Profile.MetabolismRate * float64(timeElapsed.Seconds())
 
-	p.Etat.EnvieBoisson += float64(tempsEcoule.Seconds()) * p.Profil.TauxMetabolisme
-	p.Etat.EnvieNourriture += float64(tempsEcoule.Seconds()) * (p.Profil.TauxMetabolisme * 0.5)
-	p.Etat.EnvieToilette += float64(tempsEcoule.Seconds()) * (p.Profil.TauxMetabolisme * p.Etat.NiveauIvresse / 100)
-	p.Etat.TempsDepuisToilette += tempsEcoule
+	// Update physical needs
+	p.State.ThirstLevel += metabolismFactor
+	p.State.HungerLevel += metabolismFactor * 0.5
+	p.State.ToiletNeed += metabolismFactor * (p.State.DrunkennessLevel / 100)
+	p.State.TirednessLevel += metabolismFactor * 0.3
+	p.State.SocialNeed += metabolismFactor * 0.2
 
-	p.Etat.NiveauIvresse = math.Max(0, p.Etat.NiveauIvresse-float64(tempsEcoule.Seconds())*0.5)
+	// Personal space need increases in crowded areas (implementation dependent on environment)
+	p.updatePersonalSpaceNeed()
 
-	p.MettreAJourSatisfaction()
+	// Natural decrease in drunkenness over time
+	p.State.DrunkennessLevel = math.Max(0, p.State.DrunkennessLevel-float64(timeElapsed.Seconds())*0.5)
 
-	p.DerniereMiseAJour = time.Now()
+	// Update satisfaction metrics
+	p.UpdateSatisfaction()
+	p.UpdateTimeUnsatisfied(dt)
+	p.UpdateGroupStatus()
+
+	p.LastUpdate = time.Now()
 }
 
-func (p *Participant) MettreAJourSatisfaction() {
-	p.Satisfaction.SatisfactionBoisson = 100 - p.Etat.EnvieBoisson
-	p.Satisfaction.SatisfactionNourriture = 100 - p.Etat.EnvieNourriture
-	p.Satisfaction.SatisfactionBudget = (p.Etat.BudgetRestant / p.Profil.BudgetInitial) * 100
-
-	p.Satisfaction.SatisfactionGlobale = p.CalculerSatisfactionGlobale()
+// updatePersonalSpaceNeed updates need for personal space based on surroundings
+func (p *Participant) updatePersonalSpaceNeed() {
+	// This would be implemented based on the number of nearby participants
+	// For now, just increase slightly over time
+	p.State.PersonalSpaceNeed += 0.1
 }
 
-func (p *Participant) CalculerSatisfactionGlobale() float64 {
-	poids := p.GetPoidsSelonPersonnalite()
+// UpdateSatisfaction calculates current satisfaction levels
+func (p *Participant) UpdateSatisfaction() {
+	// Physical comfort based on toilet need and personal space
+	p.Satisfaction.PhysicalComfort = 100 - ((p.State.ToiletNeed + p.State.PersonalSpaceNeed) / 2)
 
-	satisfaction := (p.Satisfaction.SatisfactionBudget*poids["budget"] +
-		p.Satisfaction.SatisfactionEspace*poids["espace"] +
-		p.Satisfaction.SatisfactionBoisson*poids["boisson"] +
-		p.Satisfaction.SatisfactionNourriture*poids["nourriture"] +
-		p.Satisfaction.SatisfactionMusique*poids["musique"] +
-		p.Satisfaction.SatisfactionSociale*poids["sociale"])
+	// Drink satisfaction based on thirst and ideal drunkenness
+	idealDrunkLevel := p.getIdealDrunkennessLevel()
+	drunkDeviation := math.Abs(p.State.DrunkennessLevel - idealDrunkLevel)
+	p.Satisfaction.DrinkSatisfaction = 100 - p.State.ThirstLevel - (drunkDeviation / 2)
+
+	// Food satisfaction
+	p.Satisfaction.FoodSatisfaction = 100 - p.State.HungerLevel
+
+	// Music satisfaction related to dance urge and tiredness
+	p.Satisfaction.MusicSatisfaction = 100 - math.Abs(p.State.DanceUrge-50) - (p.State.TirednessLevel * 0.3)
+
+	// Social satisfaction
+	p.Satisfaction.SocialSatisfaction = 100 - p.State.SocialNeed
+
+	// Budget satisfaction
+	spendingRatio := p.State.RemainingBudget / p.Profile.InitialBudget
+	p.Satisfaction.BudgetSatisfaction = spendingRatio * 100
+
+	// Group satisfaction
+	p.updateGroupSatisfaction()
+
+	// Update global satisfaction
+	p.Satisfaction.GlobalSatisfaction = p.CalculateGlobalSatisfaction()
+}
+
+// updateGroupSatisfaction updates satisfaction with friend group
+func (p *Participant) updateGroupSatisfaction() {
+	if p.Group == nil {
+		p.Satisfaction.GroupSatisfaction = 100 // No group expectations
+		return
+	}
+
+	nearbyFriends := 0
+	for _, friend := range p.Group.Members {
+		if friend != p && !friend.HasLeft() {
+			distance := p.CalculateDistance(friend.Position)
+			if distance <= MAX_GROUP_DISTANCE {
+				nearbyFriends++
+			}
+		}
+	}
+
+	groupSize := len(p.Group.Members) - 1 // Excluding self
+	if groupSize > 0 {
+		p.Satisfaction.GroupSatisfaction = float64(nearbyFriends) / float64(groupSize) * 100
+	} else {
+		p.Satisfaction.GroupSatisfaction = 100
+	}
+}
+
+// getIdealDrunkennessLevel returns target drunkenness based on personality
+func (p *Participant) getIdealDrunkennessLevel() float64 {
+	switch p.Profile.Personality {
+	case PARTY_LOVER:
+		return 60.0
+	case SOCIAL:
+		return 40.0
+	case ECONOMICAL:
+		return 20.0
+	case FOODIE:
+		return 30.0
+	default:
+		return 30.0
+	}
+}
+
+// GetWeightsByPersonality returns importance weights for different satisfactions
+func (p *Participant) GetWeightsByPersonality() map[string]float64 {
+	switch p.Profile.Personality {
+	case ECONOMICAL:
+		return map[string]float64{
+			"physical": 0.2, "drink": 0.1, "food": 0.1,
+			"music": 0.1, "social": 0.1, "budget": 0.3, "group": 0.1,
+		}
+	case PARTY_LOVER:
+		return map[string]float64{
+			"physical": 0.1, "drink": 0.3, "food": 0.1,
+			"music": 0.2, "social": 0.1, "budget": 0.1, "group": 0.1,
+		}
+	case FOODIE:
+		return map[string]float64{
+			"physical": 0.15, "drink": 0.1, "food": 0.3,
+			"music": 0.1, "social": 0.1, "budget": 0.15, "group": 0.1,
+		}
+	case SOCIAL:
+		return map[string]float64{
+			"physical": 0.1, "drink": 0.15, "food": 0.1,
+			"music": 0.1, "social": 0.3, "budget": 0.1, "group": 0.15,
+		}
+	default:
+		return map[string]float64{
+			"physical": 0.15, "drink": 0.15, "food": 0.15,
+			"music": 0.15, "social": 0.15, "budget": 0.15, "group": 0.1,
+		}
+	}
+}
+
+// UpdateTimeUnsatisfied tracks time spent unsatisfied
+func (p *Participant) UpdateTimeUnsatisfied(dt time.Duration) {
+	if p.Satisfaction.GlobalSatisfaction < SATISFACTION_THRESHOLD {
+		p.Satisfaction.TimeUnsatisfied += dt.Seconds()
+	} else {
+		p.Satisfaction.TimeUnsatisfied = math.Max(0, p.Satisfaction.TimeUnsatisfied-dt.Seconds()*0.5)
+	}
+}
+
+// CalculateGlobalSatisfaction computes overall satisfaction level
+func (p *Participant) CalculateGlobalSatisfaction() float64 {
+	weights := p.GetWeightsByPersonality()
+
+	satisfaction := (p.Satisfaction.PhysicalComfort*weights["physical"] +
+		p.Satisfaction.DrinkSatisfaction*weights["drink"] +
+		p.Satisfaction.FoodSatisfaction*weights["food"] +
+		p.Satisfaction.MusicSatisfaction*weights["music"] +
+		p.Satisfaction.SocialSatisfaction*weights["social"] +
+		p.Satisfaction.BudgetSatisfaction*weights["budget"] +
+		p.Satisfaction.GroupSatisfaction*weights["group"])
+
+	// Apply social pressure from friends
+	if len(p.Friends) > 0 {
+		unsatisfiedFriends := 0
+		for _, friend := range p.Friends {
+			if friend.Satisfaction.GlobalSatisfaction < SATISFACTION_THRESHOLD {
+				unsatisfiedFriends++
+			}
+		}
+		socialFactor := 1.0 - (float64(unsatisfiedFriends) / float64(len(p.Friends)) * 0.3)
+		satisfaction *= socialFactor
+	}
 
 	return math.Min(100, math.Max(0, satisfaction))
 }
 
-func (p *Participant) GetPoidsSelonPersonnalite() map[string]float64 {
-	switch p.Profil.Personnalite {
-	case ECONOME:
-		return map[string]float64{
-			"budget": 0.4, "espace": 0.2, "boisson": 0.1,
-			"nourriture": 0.1, "musique": 0.1, "sociale": 0.1,
-		}
-	case FETARD:
-		return map[string]float64{
-			"budget": 0.1, "espace": 0.1, "boisson": 0.3,
-			"nourriture": 0.1, "musique": 0.3, "sociale": 0.1,
-		}
-	case GOURMAND:
-		return map[string]float64{
-			"budget": 0.2, "espace": 0.1, "boisson": 0.1,
-			"nourriture": 0.4, "musique": 0.1, "sociale": 0.1,
-		}
-	case SOCIABLE:
-		return map[string]float64{
-			"budget": 0.1, "espace": 0.1, "boisson": 0.1,
-			"nourriture": 0.1, "musique": 0.2, "sociale": 0.4,
-		}
-	default:
-		return map[string]float64{
-			"budget": 0.2, "espace": 0.2, "boisson": 0.15,
-			"nourriture": 0.15, "musique": 0.15, "sociale": 0.15,
-		}
-	}
-}
-
-func (p *Participant) Consommer(c objet.Consommable) error {
-	if p.Etat.BudgetRestant < c.Prix {
-		return errors.New("budget insuffisant")
+// Consume handles consumption of food or drinks
+func (p *Participant) Consume(c object.Consumable) error {
+	if p.State.RemainingBudget < c.Price {
+		return errors.New("insufficient budget")
 	}
 
-	p.Etat.BudgetRestant -= c.Prix
-	p.Etat.NiveauIvresse = math.Min(MAX_IVRESSE, p.Etat.NiveauIvresse+c.EnvieIvresse)
-	p.Etat.EnvieNourriture = math.Max(0, p.Etat.EnvieNourriture-c.EnvieSatiete)
+	p.State.RemainingBudget -= c.Price
+	p.State.DrunkennessLevel = math.Min(MAX_DRUNKENNESS, p.State.DrunkennessLevel+c.DrunkennessEffect)
+	p.State.HungerLevel = math.Max(0, p.State.HungerLevel-c.SatietyEffect)
+	p.State.ToiletNeed += c.DrunkennessEffect * 0.5
+	p.State.ThirstLevel = math.Max(0, p.State.ThirstLevel-30) // Reduce thirst
 
 	return nil
 }
 
-func (p *Participant) AllerAuxToilettes() {
-	p.Etat.EnvieToilette = 0
-	p.Etat.TempsDepuisToilette = 0
+// UseToilet resets toilet-related states
+func (p *Participant) UseToilet() {
+	p.State.ToiletNeed = 0
+	p.State.TimeSinceToilet = 0
 }
 
-func (p *Participant) DoitPartir() bool {
-	if p.Etat.EstPartiFlag {
+// ShouldLeave determines if participant should leave the party
+func (p *Participant) ShouldLeave() bool {
+	if p.State.HasLeftFlag {
 		return true
 	}
 
-	for _, ami := range p.Amis {
-		if ami.Etat.EstPartiFlag {
+	// Check if friends have left
+	for _, friend := range p.Friends {
+		if friend.State.HasLeftFlag {
 			return true
 		}
 	}
 
-	return p.Satisfaction.SatisfactionGlobale < p.Profil.SeuilTolerance
+	// Check satisfaction thresholds
+	if p.Satisfaction.TimeUnsatisfied > MAX_TIME_UNSATISFIED {
+		return true
+	}
+
+	if p.State.DrunkennessLevel > CRITICAL_DRUNKENNESS {
+		return true
+	}
+
+	return p.Satisfaction.GlobalSatisfaction < p.Profile.ToleranceThreshold
 }
 
-func (p *Participant) Partir() {
-	p.Etat.EstPartiFlag = true
+// Leave marks participant as having left
+func (p *Participant) Leave() {
+	p.State.HasLeftFlag = true
 }
 
-func (p *Participant) EstParti() bool {
-	return p.Etat.EstPartiFlag
+// HasLeft checks if participant has left
+func (p *Participant) HasLeft() bool {
+	return p.State.HasLeftFlag
+}
+
+// UpdateGroupStatus updates group-related states
+func (p *Participant) UpdateGroupStatus() {
+	if p.Group == nil {
+		return
+	}
+
+	alone := true
+	for _, friend := range p.Group.Members {
+		if friend != p && !friend.HasLeft() {
+			distance := p.CalculateDistance(friend.Position)
+			if distance <= MAX_GROUP_DISTANCE {
+				alone = false
+				break
+			}
+		}
+	}
+
+	if alone {
+		if p.TimeSinceAlone.IsZero() {
+			p.TimeSinceAlone = time.Now()
+		}
+		if time.Since(p.TimeSinceAlone) > MAX_ALONE_TIME {
+			p.State.SocialNeed += 5.0
+		}
+	} else {
+		p.TimeSinceAlone = time.Time{}
+		p.State.SocialNeed = math.Max(0, p.State.SocialNeed-2.0)
+	}
+}
+
+// FollowGroupActivity adjusts behavior based on group activity
+func (p *Participant) FollowGroupActivity() {
+	if p.Group == nil || p.Group.Leader == nil || p == p.Group.Leader {
+		return
+	}
+
+	switch p.Group.Activity {
+	case TOGETHER_BAR:
+		p.State.ThirstLevel += 5 // Increase desire to drink when group is at bar
+	case TOGETHER_DANCE:
+		p.State.DanceUrge += 5 // Increase desire to dance with group
+	case TOGETHER_REST:
+		p.State.TirednessLevel = math.Max(0, p.State.TirednessLevel-2) // Recover energy while resting
+	}
 }
 
 func (p Participant) String() string {
-	return fmt.Sprintf("Participant{Position: %v, Personnalite: %v, SatisfactionGlobale: %.2f, NiveauIvresse: %.2f, Budget: %.2f}",
-		p.Position, p.Profil.Personnalite, p.Satisfaction.SatisfactionGlobale, p.Etat.NiveauIvresse, p.Etat.BudgetRestant)
+	return fmt.Sprintf("Participant{Position: %v, Personality: %v, GlobalSatisfaction: %.2f, DrunkennessLevel: %.2f, Budget: %.2f}",
+		p.Position, p.Profile.Personality, p.Satisfaction.GlobalSatisfaction, p.State.DrunkennessLevel, p.State.RemainingBudget)
 }
