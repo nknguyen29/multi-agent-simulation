@@ -1,4 +1,4 @@
-package environnement
+package environment
 
 type TypeZone string
 

@@ -39,21 +39,32 @@ const (
 	SEPARATE       GroupActivity = "SEPARATE" // Group is temporarily separated
 )
 
+// GroupState tracks the current state of a friend group
+type GroupState struct {
+	CurrentActivity    GroupActivity            // What the group is currently doing
+	LastActivityChange time.Time                // When the activity last changed
+	Cohesion           float64                  // How well the group is staying together (0-1)
+	MemberSatisfaction map[*Participant]float64 // Individual member satisfaction with group
+}
+
 // FriendGroup represents a group of friends that coordinate activities
 type FriendGroup struct {
 	Members      []*Participant    // List of participants in the group
 	Leader       *Participant      // Group leader who influences decisions
 	MeetingPoint position.Position // Agreed meeting location
 	Activity     GroupActivity     // Current group activity
+	State        GroupState        // Current state of the group
 }
 
 // ParticipantProfile defines static characteristics of a participant
 type ParticipantProfile struct {
-	Personality        PersonalityType // Basic personality type
-	ToleranceThreshold float64         // Minimum satisfaction before leaving
-	SocialRadius       float64         // Preferred social interaction distance
-	MetabolismRate     float64         // Rate at which needs increase
-	InitialBudget      float64         // Starting budget
+	Personality         PersonalityType // Basic personality type
+	ToleranceThreshold  float64         // Minimum satisfaction before leaving
+	SocialRadius        float64         // Preferred social interaction distance
+	MetabolismRate      float64         // Rate at which needs increase
+	InitialBudget       float64         // Starting budget
+	PreferredActivities []string        // Activities this participant enjoys
+	InteractionStyle    string          // How they prefer to interact with others
 }
 
 // ParticipantState tracks current state and needs of a participant
@@ -72,6 +83,12 @@ type ParticipantState struct {
 	DanceUrge         float64 // Desire to dance (0-100)
 	PersonalSpaceNeed float64 // Need for space (0-100)
 	SocialNeed        float64 // Need for social interaction (0-100)
+
+	// Behavioral States
+	CurrentActivity    string       // What they're currently doing
+	LastActivityChange time.Time    // When they last changed activities
+	LastInteraction    time.Time    // Last social interaction time
+	InteractionTarget  *Participant // Who they're interacting with
 }
 
 // SatisfactionGauges measures satisfaction levels with different aspects
@@ -88,10 +105,16 @@ type SatisfactionGauges struct {
 	// Overall Measures
 	GlobalSatisfaction float64 // Overall satisfaction level
 	TimeUnsatisfied    float64 // Time spent below threshold
+
+	// Historical Data
+	SatisfactionHistory []float64 // Track satisfaction over time
+	LastUpdate          time.Time // When satisfaction was last updated
 }
 
 // PatrolPoint represents a security patrol checkpoint
 type PatrolPoint struct {
 	Position position.Position // Location to check
 	WaitTime time.Duration     // Time to spend at this point
+	Priority float64           // Importance of this checkpoint
+	Purpose  string            // Why this point needs checking
 }

@@ -4,27 +4,320 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"simulation-soiree/source/pkg/environment"
 	"simulation-soiree/source/pkg/object"
 	"time"
 )
 
 // Participant represents an individual at the party
 type Participant struct {
-	Agent
-	Profile        ParticipantProfile  // Profile contains the participant's profile information.
-	State          ParticipantState    // State represents the current state of the participant.
-	Satisfaction   SatisfactionGauges  // Satisfaction holds various satisfaction metrics for the participant.
-	Friends        []*Participant      // Friends is a list of the participant's friends.
-	Group          *FriendGroup        // Group is the friend group the participant belongs to.
-	TimeSinceAlone time.Time           // TimeSinceAlone tracks the time since the participant was last alone.
-	BroughtDrinks  []object.Consumable // BroughtDrinks is a list of drinks brought by the participant.
-	LastUpdate     time.Time           // LastUpdate is the last time the participant's state was updated.
+	Agent                              // Embeds the base Agent struct
+	Profile        ParticipantProfile  // Static characteristics and preferences
+	State          ParticipantState    // Current dynamic state
+	Satisfaction   SatisfactionGauges  // Various satisfaction metrics
+	Friends        []*Participant      // List of friends
+	Group          *FriendGroup        // Friend group they belong to
+	TimeSinceAlone time.Time           // Tracks time since last group interaction
+	BroughtDrinks  []object.Consumable // Drinks brought to the party
+	LastUpdate     time.Time           // Last state update timestamp
+}
+
+// ParticipantPerception extends PerceptionData with participant-specific information
+type ParticipantPerception struct {
+	PerceptionData
+	VisibleFriends     []*Participant         // Friends within vision range
+	AvailableStands    map[*object.Stand]bool // Accessible stands
+	ZoneAtmosphere     map[*Zone]float64      // Perceived atmosphere of each zone
+	GroupActivity      GroupActivity          // Current group activity
+	TimeSinceLastDrink time.Duration          // Time since last consumed drink
+}
+
+// ParticipantDecision extends DecisionOutput with participant-specific decisions
+type ParticipantDecision struct {
+	DecisionOutput
+	ConsumableChoice *object.Consumable // Selected item to consume
+	SocialAction     string             // Type of social interaction
+	TargetFriend     *Participant       // Friend to interact with
+	DanceIntensity   float64            // How energetically to dance
+}
+
+// Perceive implements participant-specific perception
+func (p *Participant) Perceive(env *Environment) ParticipantPerception {
+	basePerception := p.Agent.Perceive(env)
+	participantPerception := ParticipantPerception{
+		PerceptionData:  basePerception,
+		AvailableStands: make(map[*object.Stand]bool),
+		ZoneAtmosphere:  make(map[*Zone]float64),
+	}
+
+	// Identify visible friends
+	for _, other := range basePerception.NearbyParticipants {
+		if p.isFriend(other) {
+			participantPerception.VisibleFriends = append(
+				participantPerception.VisibleFriends,
+				other,
+			)
+		}
+	}
+
+	// Assess available stands and zone atmosphere
+	for _, stand := range basePerception.NearbyStands {
+		distance := p.CalculateDistance(stand.Position)
+		participantPerception.AvailableStands[stand] = distance <= INTERACTION_DISTANCE
+	}
+
+	for _, zone := range basePerception.VisibleZones {
+		atmosphere := p.evaluateZoneAtmosphere(zone, basePerception.NoiseLevel)
+		participantPerception.ZoneAtmosphere[zone] = atmosphere
+	}
+
+	// Get current group activity if in a group
+	if p.Group != nil {
+		participantPerception.GroupActivity = p.Group.Activity
+	}
+
+	return participantPerception
+}
+
+// Deliberate implements participant-specific decision making
+func (p *Participant) Deliberate(perception ParticipantPerception) ParticipantDecision {
+	decision := ParticipantDecision{
+		DecisionOutput: DecisionOutput{
+			Urgency: 0.5, // Default urgency
+		},
+	}
+
+	// Update internal state based on perception
+	p.UpdateState(time.Since(p.LastUpdate))
+
+	// Check if should leave party
+	if p.ShouldLeave() {
+		decision.SelectedAction = "leave"
+		decision.Urgency = 1.0
+		return decision
+	}
+
+	// Priority order: Toilet > Drinks > Dance > Social
+	switch {
+	case p.State.ToiletNeed > 80:
+		decision.SelectedAction = "seek_toilet"
+		decision.Urgency = p.State.ToiletNeed / 100.0
+		decision.TargetZone = p.findNearestZoneByType(perception.VisibleZones, environment.TOILETTES)
+
+	case p.State.ThirstLevel > 60:
+		decision.SelectedAction = "get_drink"
+		decision.Urgency = p.State.ThirstLevel / 100.0
+		decision.ConsumableChoice = p.selectBestConsumable(perception.AvailableStands)
+
+	case p.State.DanceUrge > 70:
+		decision.SelectedAction = "dance"
+		decision.DanceIntensity = p.calculateDanceIntensity()
+		decision.TargetZone = p.findNearestZoneByType(perception.VisibleZones, environment.ESPACE_DANSE)
+
+	case p.State.SocialNeed > 50 && len(perception.VisibleFriends) > 0:
+		decision.SelectedAction = "socialize"
+		decision.TargetFriend = p.selectSocialTarget(perception.VisibleFriends)
+	}
+
+	// Override with group activity if needed
+	if p.shouldFollowGroup(perception.GroupActivity) {
+		decision = p.adjustForGroupActivity(decision, perception.GroupActivity)
+	}
+
+	return decision
+}
+
+// Act implements participant-specific actions
+func (p *Participant) Act(decision ParticipantDecision) {
+	switch decision.SelectedAction {
+	case "leave":
+		p.Leave()
+
+	case "seek_toilet":
+		if decision.TargetZone != nil {
+			p.Move(decision.TargetZone.Position)
+			p.UseToilet()
+		}
+
+	case "get_drink":
+		if decision.ConsumableChoice != nil {
+			err := p.Consume(*decision.ConsumableChoice)
+			if err != nil {
+				// Handle consumption error
+				p.Satisfaction.BudgetSatisfaction -= 10
+			}
+		}
+
+	case "dance":
+		if decision.TargetZone != nil {
+			p.Move(decision.TargetZone.Position)
+			p.State.TirednessLevel += decision.DanceIntensity * 0.1
+			p.State.DanceUrge = math.Max(0, p.State.DanceUrge-20)
+			p.Satisfaction.MusicSatisfaction += 10
+		}
+
+	case "socialize":
+		if decision.TargetFriend != nil {
+			p.Move(decision.TargetFriend.Position)
+			p.State.SocialNeed = math.Max(0, p.State.SocialNeed-15)
+			p.Satisfaction.SocialSatisfaction += 5
+		}
+	}
+
+	p.LastUpdate = time.Now()
+}
+
+// RunPDACycle executes one complete Perception-Deliberation-Action cycle
+func (p *Participant) RunPDACycle() {
+	perception := p.Perceive(p.Environment)
+	decision := p.Deliberate(perception)
+	p.Act(decision)
+}
+
+// Helper methods
+
+func (p *Participant) isFriend(other *Participant) bool {
+	for _, friend := range p.Friends {
+		if friend == other {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *Participant) evaluateZoneAtmosphere(zone *Zone, noiseLevel float64) float64 {
+	atmosphere := 50.0 // Base atmosphere
+
+	// Adjust based on zone type and participant personality
+	switch zone.Type {
+	case environment.ESPACE_DANSE:
+		if p.Profile.Personality == PARTY_LOVER {
+			atmosphere += 30
+		}
+	case environment.BAR:
+		if p.Profile.Personality == SOCIAL {
+			atmosphere += 20
+		}
+	}
+
+	// Adjust for crowding
+	crowdingFactor := float64(len(zone.Participants)) / float64(zone.MaxCapacity)
+	atmosphere -= (crowdingFactor - 0.5) * 20 // Penalty for overcrowding
+
+	return math.Min(100, math.Max(0, atmosphere))
+}
+
+func (p *Participant) findNearestZoneByType(zones []*Zone, zoneType environment.TypeZone) *Zone {
+	var nearest *Zone
+	minDistance := math.MaxFloat64
+
+	for _, zone := range zones {
+		if zone.Type == zoneType {
+			distance := p.CalculateDistance(zone.Position)
+			if distance < minDistance {
+				minDistance = distance
+				nearest = zone
+			}
+		}
+	}
+
+	return nearest
+}
+
+func (p *Participant) selectBestConsumable(stands map[*object.Stand]bool) *object.Consumable {
+	var bestChoice *object.Consumable
+	bestScore := -1.0
+
+	for stand, isAccessible := range stands {
+		if !isAccessible {
+			continue
+		}
+
+		// Score each consumable based on needs and preferences
+		for _, consumable := range stand.Consumables {
+			score := p.scoreConsumable(consumable)
+			if score > bestScore && p.State.RemainingBudget >= consumable.Price {
+				bestScore = score
+				bestChoice = consumable
+			}
+		}
+	}
+
+	return bestChoice
+}
+
+func (p *Participant) scoreConsumable(c *object.Consumable) float64 {
+	score := 0.0
+
+	// Consider budget
+	budgetImpact := c.Price / p.State.RemainingBudget
+	score -= budgetImpact * 20
+
+	// Consider thirst
+	if p.State.ThirstLevel > 50 {
+		score += 30
+	}
+
+	// Consider personality
+	switch p.Profile.Personality {
+	case PARTY_LOVER:
+		score += c.DrunkennessEffect
+	case ECONOMICAL:
+		score -= c.Price * 2
+	case FOODIE:
+		score += c.SatietyEffect * 2
+	}
+
+	return score
+}
+
+func (p *Participant) calculateDanceIntensity() float64 {
+	// Base intensity on personality and current state
+	intensity := 0.5 // Default intensity
+
+	switch p.Profile.Personality {
+	case PARTY_LOVER:
+		intensity = 0.8
+	case SOCIAL:
+		intensity = 0.6
+	}
+
+	// Adjust for tiredness
+	intensity *= (100 - p.State.TirednessLevel) / 100
+
+	// Adjust for drunkenness
+	intensity *= 1 + (p.State.DrunkennessLevel / 200) // Slight boost when drunk
+
+	return math.Min(1.0, intensity)
+}
+
+func (p *Participant) shouldFollowGroup(groupActivity GroupActivity) bool {
+	if p.Group == nil || p.Group.Leader == p {
+		return false
+	}
+
+	// More likely to follow group when social need is high
+	return p.State.SocialNeed > 40 || p.Satisfaction.GroupSatisfaction < 60
+}
+
+func (p *Participant) adjustForGroupActivity(decision ParticipantDecision, groupActivity GroupActivity) ParticipantDecision {
+	switch groupActivity {
+	case TOGETHER_BAR:
+		if decision.Urgency < 0.8 { // Unless very urgent need
+			decision.SelectedAction = "get_drink"
+			decision.Urgency = 0.7
+		}
+	case TOGETHER_DANCE:
+		if decision.Urgency < 0.8 {
+			decision.SelectedAction = "dance"
+			decision.DanceIntensity = p.calculateDanceIntensity() * 0.8 // Slightly reduced for group
+			decision.Urgency = 0.7
+		}
+	}
+	return decision
 }
 
 // UpdateState updates the participant's state based on time elapsed
-// Parameters:
-//
-//	dt - the duration since the last update.
 func (p *Participant) UpdateState(dt time.Duration) {
 	timeElapsed := time.Since(p.LastUpdate)
 	metabolismFactor := p.Profile.MetabolismRate * float64(timeElapsed.Seconds())
@@ -35,9 +328,7 @@ func (p *Participant) UpdateState(dt time.Duration) {
 	p.State.ToiletNeed += metabolismFactor * (p.State.DrunkennessLevel / 100)
 	p.State.TirednessLevel += metabolismFactor * 0.3
 	p.State.SocialNeed += metabolismFactor * 0.2
-
-	// Personal space need increases in crowded areas (implementation dependent on environment)
-	p.updatePersonalSpaceNeed()
+	p.State.PersonalSpaceNeed += 0.1
 
 	// Natural decrease in drunkenness over time
 	p.State.DrunkennessLevel = math.Max(0, p.State.DrunkennessLevel-float64(timeElapsed.Seconds())*0.5)
@@ -46,15 +337,6 @@ func (p *Participant) UpdateState(dt time.Duration) {
 	p.UpdateSatisfaction()
 	p.UpdateTimeUnsatisfied(dt)
 	p.UpdateGroupStatus()
-
-	p.LastUpdate = time.Now()
-}
-
-// updatePersonalSpaceNeed updates need for personal space based on surroundings
-func (p *Participant) updatePersonalSpaceNeed() {
-	// This would be implemented based on the number of nearby participants
-	// For now, just increase slightly over time
-	p.State.PersonalSpaceNeed += 0.1
 }
 
 // UpdateSatisfaction calculates current satisfaction levels
@@ -80,7 +362,7 @@ func (p *Participant) UpdateSatisfaction() {
 	spendingRatio := p.State.RemainingBudget / p.Profile.InitialBudget
 	p.Satisfaction.BudgetSatisfaction = spendingRatio * 100
 
-	// Group satisfaction
+	// Update group satisfaction
 	p.updateGroupSatisfaction()
 
 	// Update global satisfaction
@@ -208,13 +490,6 @@ func (p *Participant) CalculateGlobalSatisfaction() float64 {
 }
 
 // Consume handles consumption of food or drinks
-// Parameters:
-//
-//	c - the consumable object to be consumed.
-//
-// Returns:
-//
-//	An error if the participant has insufficient budget, otherwise nil.
 func (p *Participant) Consume(c object.Consumable) error {
 	if p.State.RemainingBudget < c.Price {
 		return errors.New("insufficient budget")
@@ -224,7 +499,7 @@ func (p *Participant) Consume(c object.Consumable) error {
 	p.State.DrunkennessLevel = math.Min(MAX_DRUNKENNESS, p.State.DrunkennessLevel+c.DrunkennessEffect)
 	p.State.HungerLevel = math.Max(0, p.State.HungerLevel-c.SatietyEffect)
 	p.State.ToiletNeed += c.DrunkennessEffect * 0.5
-	p.State.ThirstLevel = math.Max(0, p.State.ThirstLevel-30) // Reduce thirst
+	p.State.ThirstLevel = math.Max(0, p.State.ThirstLevel-30)
 
 	return nil
 }
@@ -236,9 +511,6 @@ func (p *Participant) UseToilet() {
 }
 
 // ShouldLeave determines if participant should leave the party
-// Returns:
-//
-//	True if the participant should leave, false otherwise.
 func (p *Participant) ShouldLeave() bool {
 	if p.State.HasLeftFlag {
 		return true
@@ -251,7 +523,6 @@ func (p *Participant) ShouldLeave() bool {
 		}
 	}
 
-	// Check satisfaction thresholds
 	if p.Satisfaction.TimeUnsatisfied > MAX_TIME_UNSATISFIED {
 		return true
 	}
@@ -269,9 +540,6 @@ func (p *Participant) Leave() {
 }
 
 // HasLeft checks if participant has left
-// Returns:
-//
-//	True if the participant has left, false otherwise.
 func (p *Participant) HasLeft() bool {
 	return p.State.HasLeftFlag
 }
@@ -306,27 +574,23 @@ func (p *Participant) UpdateGroupStatus() {
 	}
 }
 
-// FollowGroupActivity adjusts behavior based on group activity
-func (p *Participant) FollowGroupActivity() {
-	if p.Group == nil || p.Group.Leader == nil || p == p.Group.Leader {
-		return
-	}
-
-	switch p.Group.Activity {
-	case TOGETHER_BAR:
-		p.State.ThirstLevel += 5 // Increase desire to drink when group is at bar
-	case TOGETHER_DANCE:
-		p.State.DanceUrge += 5 // Increase desire to dance with group
-	case TOGETHER_REST:
-		p.State.TirednessLevel = math.Max(0, p.State.TirednessLevel-2) // Recover energy while resting
-	}
-}
-
 // String returns a string representation of the participant
-// Returns:
-//
-//	A string describing the participant's position, personality, global satisfaction, drunkenness level, and budget.
 func (p Participant) String() string {
 	return fmt.Sprintf("Participant{Position: %v, Personality: %v, GlobalSatisfaction: %.2f, DrunkennessLevel: %.2f, Budget: %.2f}",
 		p.Position, p.Profile.Personality, p.Satisfaction.GlobalSatisfaction, p.State.DrunkennessLevel, p.State.RemainingBudget)
+}
+
+func (p *Participant) selectSocialTarget(friends []*Participant) *Participant {
+	// Select friend with lowest satisfaction
+	var target *Participant
+	lowestSatisfaction := 100.0
+
+	for _, friend := range friends {
+		if friend.Satisfaction.GlobalSatisfaction < lowestSatisfaction {
+			lowestSatisfaction = friend.Satisfaction.GlobalSatisfaction
+			target = friend
+		}
+	}
+
+	return target
 }
