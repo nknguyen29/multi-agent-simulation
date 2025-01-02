@@ -11,17 +11,20 @@ import (
 // Participant represents an individual at the party
 type Participant struct {
 	Agent
-	Profile        ParticipantProfile
-	State          ParticipantState
-	Satisfaction   SatisfactionGauges
-	Friends        []*Participant
-	Group          *FriendGroup
-	TimeSinceAlone time.Time
-	BroughtDrinks  []object.Consumable
-	LastUpdate     time.Time
+	Profile        ParticipantProfile  // Profile contains the participant's profile information.
+	State          ParticipantState    // State represents the current state of the participant.
+	Satisfaction   SatisfactionGauges  // Satisfaction holds various satisfaction metrics for the participant.
+	Friends        []*Participant      // Friends is a list of the participant's friends.
+	Group          *FriendGroup        // Group is the friend group the participant belongs to.
+	TimeSinceAlone time.Time           // TimeSinceAlone tracks the time since the participant was last alone.
+	BroughtDrinks  []object.Consumable // BroughtDrinks is a list of drinks brought by the participant.
+	LastUpdate     time.Time           // LastUpdate is the last time the participant's state was updated.
 }
 
 // UpdateState updates the participant's state based on time elapsed
+// Parameters:
+//
+//	dt - the duration since the last update.
 func (p *Participant) UpdateState(dt time.Duration) {
 	timeElapsed := time.Since(p.LastUpdate)
 	metabolismFactor := p.Profile.MetabolismRate * float64(timeElapsed.Seconds())
@@ -110,6 +113,9 @@ func (p *Participant) updateGroupSatisfaction() {
 }
 
 // getIdealDrunkennessLevel returns target drunkenness based on personality
+// Returns:
+//
+//	The ideal drunkenness level as a float64.
 func (p *Participant) getIdealDrunkennessLevel() float64 {
 	switch p.Profile.Personality {
 	case PARTY_LOVER:
@@ -126,6 +132,9 @@ func (p *Participant) getIdealDrunkennessLevel() float64 {
 }
 
 // GetWeightsByPersonality returns importance weights for different satisfactions
+// Returns:
+//
+//	A map of satisfaction categories to their respective weights.
 func (p *Participant) GetWeightsByPersonality() map[string]float64 {
 	switch p.Profile.Personality {
 	case ECONOMICAL:
@@ -157,6 +166,9 @@ func (p *Participant) GetWeightsByPersonality() map[string]float64 {
 }
 
 // UpdateTimeUnsatisfied tracks time spent unsatisfied
+// Parameters:
+//
+//	dt - the duration since the last update.
 func (p *Participant) UpdateTimeUnsatisfied(dt time.Duration) {
 	if p.Satisfaction.GlobalSatisfaction < SATISFACTION_THRESHOLD {
 		p.Satisfaction.TimeUnsatisfied += dt.Seconds()
@@ -166,6 +178,9 @@ func (p *Participant) UpdateTimeUnsatisfied(dt time.Duration) {
 }
 
 // CalculateGlobalSatisfaction computes overall satisfaction level
+// Returns:
+//
+//	The global satisfaction level as a float64.
 func (p *Participant) CalculateGlobalSatisfaction() float64 {
 	weights := p.GetWeightsByPersonality()
 
@@ -193,6 +208,13 @@ func (p *Participant) CalculateGlobalSatisfaction() float64 {
 }
 
 // Consume handles consumption of food or drinks
+// Parameters:
+//
+//	c - the consumable object to be consumed.
+//
+// Returns:
+//
+//	An error if the participant has insufficient budget, otherwise nil.
 func (p *Participant) Consume(c object.Consumable) error {
 	if p.State.RemainingBudget < c.Price {
 		return errors.New("insufficient budget")
@@ -214,6 +236,9 @@ func (p *Participant) UseToilet() {
 }
 
 // ShouldLeave determines if participant should leave the party
+// Returns:
+//
+//	True if the participant should leave, false otherwise.
 func (p *Participant) ShouldLeave() bool {
 	if p.State.HasLeftFlag {
 		return true
@@ -244,6 +269,9 @@ func (p *Participant) Leave() {
 }
 
 // HasLeft checks if participant has left
+// Returns:
+//
+//	True if the participant has left, false otherwise.
 func (p *Participant) HasLeft() bool {
 	return p.State.HasLeftFlag
 }
@@ -294,6 +322,10 @@ func (p *Participant) FollowGroupActivity() {
 	}
 }
 
+// String returns a string representation of the participant
+// Returns:
+//
+//	A string describing the participant's position, personality, global satisfaction, drunkenness level, and budget.
 func (p Participant) String() string {
 	return fmt.Sprintf("Participant{Position: %v, Personality: %v, GlobalSatisfaction: %.2f, DrunkennessLevel: %.2f, Budget: %.2f}",
 		p.Position, p.Profile.Personality, p.Satisfaction.GlobalSatisfaction, p.State.DrunkennessLevel, p.State.RemainingBudget)

@@ -7,17 +7,17 @@ import (
 	"time"
 )
 
-// Security Agent
+// SecurityAgent represents a security agent with patrol capabilities.
 type SecurityAgent struct {
 	Agent
-	AssignedZone      *Zone
-	LastPatrol        time.Time
-	PatrolInterval    time.Duration
-	PatrolPoints      []PatrolPoint
-	CurrentPointIndex int
+	AssignedZone      *Zone         // AssignedZone is the zone assigned to the security agent.
+	LastPatrol        time.Time     // LastPatrol is the time when the last patrol was conducted.
+	PatrolInterval    time.Duration // PatrolInterval is the duration between patrols.
+	PatrolPoints      []PatrolPoint // PatrolPoints are the points the agent will patrol.
+	CurrentPointIndex int           // CurrentPointIndex is the index of the current patrol point.
 }
 
-// Methods for SecurityAgent
+// initializePatrolPoints initializes the patrol points for the security agent.
 func (sa *SecurityAgent) initializePatrolPoints() {
 	zoneCenter := sa.AssignedZone.Position
 
@@ -41,6 +41,7 @@ func (sa *SecurityAgent) initializePatrolPoints() {
 	}
 }
 
+// Patrol performs the patrol operation for the security agent.
 func (sa *SecurityAgent) Patrol() {
 	if len(sa.PatrolPoints) == 0 {
 		sa.initializePatrolPoints()
@@ -64,6 +65,7 @@ func (sa *SecurityAgent) Patrol() {
 	sa.checkNearbyParticipants()
 }
 
+// checkNearbyParticipants checks for participants near the security agent and removes them if necessary.
 func (sa *SecurityAgent) checkNearbyParticipants() {
 	for _, participant := range sa.AssignedZone.Participants {
 		distance := sa.CalculateDistance(participant.Position)
@@ -75,6 +77,7 @@ func (sa *SecurityAgent) checkNearbyParticipants() {
 	}
 }
 
+// MonitorZone monitors the assigned zone and performs patrols and participant checks.
 func (sa *SecurityAgent) MonitorZone() {
 	if time.Since(sa.LastPatrol) >= sa.PatrolInterval {
 		sa.Patrol()
@@ -88,15 +91,20 @@ func (sa *SecurityAgent) MonitorZone() {
 	}
 }
 
+// RemoveParticipant removes a participant from the assigned zone.
 func (sa *SecurityAgent) RemoveParticipant(p *Participant) {
 	sa.AssignedZone.RemoveParticipant(p)
 	p.Leave()
 }
 
+// CheckEntrance checks if a participant is allowed to enter the zone.
+// Returns true if the participant is allowed to enter, false otherwise.
 func (sa *SecurityAgent) CheckEntrance(p *Participant) bool {
 	return len(p.BroughtDrinks) == 0
 }
 
+// String returns a string representation of the security agent.
+// Returns a string describing the security agent's details.
 func (sa SecurityAgent) String() string {
 	return fmt.Sprintf("SecurityAgent{Agent: %v, AssignedZone: %v}", sa.Agent, sa.AssignedZone)
 }
