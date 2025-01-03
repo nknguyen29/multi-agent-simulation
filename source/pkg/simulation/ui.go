@@ -3,16 +3,17 @@ package simulation
 import (
 	"bytes"
 	"fmt"
-	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/widget"
-	"github.com/hajimehoshi/ebiten/v2/examples/resources/fonts"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"image/color"
 	"log"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2/examples/resources/fonts"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
 var transparent = image.NewNineSliceColor(color.RGBA{R: 0, G: 0, B: 0, A: 0})
@@ -232,51 +233,6 @@ func newAgentChoice(sim *Simulation) *widget.List {
 	)
 
 	return list
-}
-
-func makeAgentDetails() *widget.TextArea {
-	face := loadFont(14)
-
-	textarea := widget.NewTextArea(
-		widget.TextAreaOpts.ContainerOpts(
-			widget.ContainerOpts.WidgetOpts(
-				widget.WidgetOpts.LayoutData(widget.RowLayoutData{
-					Position:  widget.RowLayoutPositionCenter,
-					MaxWidth:  300,
-					MaxHeight: 100,
-				}),
-				widget.WidgetOpts.MinSize(200, 200),
-			),
-		),
-		widget.TextAreaOpts.ControlWidgetSpacing(2),
-		widget.TextAreaOpts.ProcessBBCode(true),
-		widget.TextAreaOpts.FontColor(color.White),
-		widget.TextAreaOpts.FontFace(face),
-		widget.TextAreaOpts.Text("Select an agent to see it's statistics"),
-		widget.TextAreaOpts.ShowVerticalScrollbar(),
-		widget.TextAreaOpts.TextPadding(widget.NewInsetsSimple(10)),
-		widget.TextAreaOpts.ScrollContainerOpts(
-			widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{
-				Idle: idleBackground,
-				Mask: idleBackground,
-			}),
-		),
-		widget.TextAreaOpts.SliderOpts(
-			widget.SliderOpts.Images(
-				&widget.SliderTrackImage{
-					Idle:  idleBackground,
-					Hover: hoverBackground,
-				},
-				&widget.ButtonImage{
-					Idle:    idle,
-					Hover:   hover,
-					Pressed: pressed,
-				},
-			),
-		),
-	)
-
-	return textarea
 }
 
 func BuildUI(sim *Simulation) *ebitenui.UI {

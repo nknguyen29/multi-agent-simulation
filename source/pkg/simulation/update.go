@@ -1,10 +1,13 @@
 package simulation
 
 import (
-	"github.com/hajimehoshi/ebiten/v2"
 	"math/rand"
 	"simulation-soiree/source/pkg/types"
 	"sync"
+
+	//"simulation-soiree/source/pkg/position"
+
+	"github.com/hajimehoshi/ebiten/v2"
 )
 
 func (s *Simulation) Update() error {
@@ -46,12 +49,18 @@ func (s *Simulation) Update() error {
 					}
 				case 2:
 					tmp := s.Board.Cases[x+1][y]
+					if x+1 > 49 {
+						tmp = s.Board.Cases[x-1][y]
+					}
 					agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
 					if s.Board.IsValidCell(tmp) {
 						agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
 					}
 				case 3:
 					tmp := s.Board.Cases[x][y+1]
+					if y+1 > 49 {
+						tmp = s.Board.Cases[x][y-1]
+					}
 					agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
 					if s.Board.IsValidCell(tmp) {
 						agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
@@ -61,6 +70,8 @@ func (s *Simulation) Update() error {
 					for i := 0; i < 10; i++ {
 						curentX := agent.CurrentPath[len(agent.CurrentPath)-1].X
 						curentY := agent.CurrentPath[len(agent.CurrentPath)-1].Y
+						print("\n current X :", curentY)
+						print("\n current Y :", curentY)
 						secondrander := rand.Intn(4)
 						switch secondrander {
 						case 0:
@@ -75,32 +86,23 @@ func (s *Simulation) Update() error {
 							}
 						case 2:
 							tmp := s.Board.Cases[curentX+1][curentY]
+							if x+1 > 40 {
+								tmp = s.Board.Cases[curentX-1][curentY]
+							}
 							if s.Board.IsValidCell(tmp) {
 								agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
 							}
 						case 3:
 							tmp := s.Board.Cases[curentX][curentY+1]
+							if y+1 > 40 {
+								tmp = s.Board.Cases[curentX][curentY-1]
+							}
 							if s.Board.IsValidCell(tmp) {
 								agent.CurrentPath = append(agent.CurrentPath, tmp.Position)
 							}
 						}
 					}
 				}
-				/*
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x+1][y].Position)
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x+2][y].Position)
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x+3][y].Position)
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x+3][y-1].Position)
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x+3][y-2].Position)
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x+3][y-3].Position)
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x+2][y-3].Position)
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x+1][y-3].Position)
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x][y-3].Position)
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x][y-2].Position)
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x][y-1].Position)
-					agent.CurrentPath = append(agent.CurrentPath, s.Board.Cases[x][y].Position)
-
-				*/
 
 			} else {
 				newX := agent.CurrentPath[0].X
@@ -135,3 +137,25 @@ func (s *Simulation) Update() error {
 	wg.Wait()
 	return nil
 }
+
+/*func (s *Simulation) determinerDestination(p *types.Agent) position.Position {
+    // Définir les positions cibles
+    toiletPosition := position.Position{X: 600, Y: 100}
+    dancePosition := position.Position{X: 600 / 2, Y: 600}
+    foodPosition := position.Position{X: 500, Y: 500}
+
+    // Coefficients pour les envies
+    coeffToilette := p.Etat.EnvieToilette
+    coeffDanser := p.Etat.EnvieDanser
+    coeffManger := p.Etat.EnvieNourriture
+
+    // Déterminer la destination avec le score le plus élevé
+    if coeffToilette > coeffDanser && coeffToilette > coeffManger {
+        return toiletPosition
+    } else if coeffDanser > coeffToilette && coeffDanser > coeffManger {
+        return dancePosition
+    } else {
+        return foodPosition
+    }
+}
+*/

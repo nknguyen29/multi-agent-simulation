@@ -2,12 +2,13 @@ package simulation
 
 import (
 	"fmt"
-	"github.com/ebitenui/ebitenui"
-	"github.com/hajimehoshi/ebiten/v2"
 	"image"
 	"image/color"
 	"math/rand"
 	"simulation-soiree/source/pkg/types"
+
+	"github.com/ebitenui/ebitenui"
+	"github.com/hajimehoshi/ebiten/v2"
 )
 
 const (
@@ -50,7 +51,7 @@ func NewSimulation() Simulation {
 	sim.Board.Generate()
 	sim.Board.AgentManager.Start()
 
-	for i := 0; i < 15; i++ {
+	for i := 0; i < 100; i++ {
 		ag := &types.Agent{
 			ID:             fmt.Sprintf("student-%d", i),
 			Position:       sim.Board.Cases[20][12],

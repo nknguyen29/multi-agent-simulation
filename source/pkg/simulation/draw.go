@@ -1,9 +1,10 @@
 package simulation
 
 import (
-	"github.com/hajimehoshi/ebiten/v2"
 	"log"
 	"simulation-soiree/source/pkg/drawing"
+
+	"github.com/hajimehoshi/ebiten/v2"
 )
 
 func (s *Simulation) Draw(screen *ebiten.Image) {
@@ -45,4 +46,5 @@ func (s *Simulation) Draw(screen *ebiten.Image) {
 	if !ebiten.IsKeyPressed(ebiten.KeySpace) {
 		s.UI.Draw(screen)
 	}
+
 }
