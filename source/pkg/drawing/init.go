@@ -7,7 +7,7 @@ import (
 	"log"
 )
 
-var imgTileSheet *ebiten.Image
+var imgTileSheet, imgFoodSheet, imgUISheet *ebiten.Image
 
 func getAgentSprite(id int) *ebiten.Image {
 	sprite, _, err := ebitenutil.NewImageFromFile(fmt.Sprintf("assets/characters/studentSprite%d.png", id))
@@ -18,10 +18,31 @@ func getAgentSprite(id int) *ebiten.Image {
 	return sprite
 }
 
+func GetUISprite() *ebiten.Image {
+	tilesheet, _, err := ebitenutil.NewImageFromFile(fmt.Sprintf("assets/UI/SpriteSheet.png"))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return tilesheet
+}
+
 func init() {
 	tilesheet, _, err := ebitenutil.NewImageFromFile("assets/map/tilesets/tilesheet.png")
 	if err != nil {
 		log.Fatal(err)
 	}
 	imgTileSheet = tilesheet
+
+	uisheet, _, err := ebitenutil.NewImageFromFile("assets/UI/SpriteSheet.png")
+	if err != nil {
+		log.Fatal(err)
+	}
+	imgUISheet = uisheet
+
+	foodSheet, _, err := ebitenutil.NewImageFromFile("assets/UI/stats/food_items16x16.png")
+	if err != nil {
+		log.Fatal(err)
+	}
+	imgFoodSheet = foodSheet
 }
