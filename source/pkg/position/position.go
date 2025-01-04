@@ -2,7 +2,7 @@ package position
 
 import "fmt"
 
-// Position dans l'environnement
+// Position dans l'environment
 type Position struct {
 	X int
 	Y int
