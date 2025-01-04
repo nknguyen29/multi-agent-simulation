@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+
 	"math/rand"
+
 	"simulation-soiree/source/pkg/types"
 
 	"github.com/ebitenui/ebitenui"
@@ -12,8 +14,9 @@ import (
 )
 
 const (
-	ScreenWidth  = 800
-	ScreenHeight = 800
+	ScreenWidth    = 800
+	ScreenHeight   = 800
+	numberOfAgents = 100
 )
 
 type Sprite struct {
@@ -44,14 +47,18 @@ type Simulation struct {
 }
 
 func NewSimulation() Simulation {
-
 	sim := Simulation{}
 
 	sim.Board = types.NewBoard()
 	sim.Board.Generate()
 	sim.Board.AgentManager.Start()
 
-	for i := 0; i < 100; i++ {
+	for i := 0; i < numberOfAgents; i++ {
+		envieToilette := 0.0
+		if i%2 == 1 {
+			envieToilette = 100.0
+		}
+
 		ag := &types.Agent{
 			ID:             fmt.Sprintf("student-%d", i),
 			Position:       sim.Board.Cases[20][12],
@@ -62,11 +69,13 @@ func NewSimulation() Simulation {
 			Board:          sim.Board,
 			AgentRelation:  make(map[string]string),
 			AgentCommIn:    make(chan types.AgentComm),
+			Etat: types.EtatParticipant{
+				EnvieToilette: envieToilette,
+			},
 		}
 
 		sim.Board.AgentManager.Agents = append(sim.Board.AgentManager.Agents, ag)
 		sim.Board.AgentManager.Count++
-
 	}
 
 	sim.ScreenWidth = ScreenWidth

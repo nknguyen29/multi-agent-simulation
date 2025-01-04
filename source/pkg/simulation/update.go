@@ -33,6 +33,16 @@ func (s *Simulation) Update() error {
 			x := agent.Position.Position.X
 			y := agent.Position.Position.Y
 
+			/*if agent.Etat.EnvieToilette > 50 {
+							if len(agent.CurrentPath) == 0 {
+			                    destination := s.findSpecificCase(5)
+			                    if destination != nil {
+			                        agent.CurrentPath = s.findPath(agent.Position.Position, *destination)
+			                    }
+			                }
+
+						}*/
+
 			if len(agent.CurrentPath) == 0 {
 				rander := rand.Intn(4)
 				switch rander {
@@ -70,8 +80,6 @@ func (s *Simulation) Update() error {
 					for i := 0; i < 10; i++ {
 						curentX := agent.CurrentPath[len(agent.CurrentPath)-1].X
 						curentY := agent.CurrentPath[len(agent.CurrentPath)-1].Y
-						print("\n current X :", curentY)
-						print("\n current Y :", curentY)
 						secondrander := rand.Intn(4)
 						switch secondrander {
 						case 0:
@@ -137,6 +145,18 @@ func (s *Simulation) Update() error {
 	wg.Wait()
 	return nil
 }
+
+/*
+func (s *Simulation) findSpecificCase(value *types.Cell) *position.Position {
+    for x := range s.Board.Cases {
+        for y := range s.Board.Cases[x] {
+			if s.Board.Cases[x][y] == value {
+                return &position.Position{X: x, Y: y}
+            }
+        }
+    }
+    return nil
+}*/
 
 /*func (s *Simulation) determinerDestination(p *types.Agent) position.Position {
     // Définir les positions cibles
