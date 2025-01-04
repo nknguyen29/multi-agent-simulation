@@ -34,6 +34,6 @@ func DrawAgentNeighbor(screen *ebiten.Image, xCenter, yCenter int) {
 
 }
 
-func DrawAgentPath(background *ebiten.Image, xa, ya, xb, yb float32, color color.Color) {
-	vector.StrokeLine(background, xa, ya, xb, yb, 2, color, false)
+func DrawLine(background *ebiten.Image, xa, ya, xb, yb, width float32, color color.Color) {
+	vector.StrokeLine(background, xa, ya, xb, yb, width, color, false)
 }
