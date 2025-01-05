@@ -531,9 +531,10 @@ func printFinalStatistics(env *agent.Environment, duration time.Duration) {
 func runGraphicalSimulation() {
 	sim := simulation.NewSimulation()
 
-	sim.UI = simulation.BuildUI(&sim)
+	sim.UI, sim.Selector, sim.AgentDesc = simulation.BuildUI(&sim)
 	ebiten.SetTPS(20)
 	ebiten.SetWindowSize(1136, 800)
+	ebiten.SetWindowTitle("Estu ParkinGo")
 
 	if err := ebiten.RunGame(&sim); err != nil {
 		log.Fatal(err)

@@ -7,18 +7,6 @@ import (
 )
 
 func (s *Simulation) Draw(screen *ebiten.Image) {
-	if ebiten.IsKeyPressed(ebiten.KeyD) {
-		s.cameraX += 10
-	}
-	if ebiten.IsKeyPressed(ebiten.KeyA) {
-		s.cameraX -= 10
-	}
-	if ebiten.IsKeyPressed(ebiten.KeyS) {
-		s.cameraY += 10
-	}
-	if ebiten.IsKeyPressed(ebiten.KeyW) {
-		s.cameraY -= 10
-	}
 
 	if ebiten.IsKeyPressed(ebiten.KeyD) {
 		s.Board.AgentManager.Agents[0].Position.Position.X += 1
@@ -41,6 +29,16 @@ func (s *Simulation) Draw(screen *ebiten.Image) {
 	tileUIJSON, err := drawing.NewTilemapJSON("assets/UI/uiMap.json")
 	if err != nil {
 		log.Fatal(err)
+	}
+
+	if s.SelectedAgent != "" {
+		_, ag := s.Board.AgentManager.GetAgent(s.SelectedAgent)
+		if ag == nil {
+			s.SelectedAgent = ""
+			s.AgentDesc.SetText("Select an agent")
+		} else {
+			s.AgentDesc.SetText(ag.String)
+		}
 	}
 
 	if s.SelectedAgent != "" {
