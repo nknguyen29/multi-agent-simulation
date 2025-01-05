@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/color"
 	"math/rand"
+	"simulation-soiree/settings"
 	"simulation-soiree/source/pkg/types"
 )
 
@@ -54,7 +55,7 @@ func NewSimulation() Simulation {
 	sim.Board.Generate()
 	sim.Board.AgentManager.Start()
 
-	for i := 0; i < 25; i++ {
+	for i := 0; i < settings.Setting.Agents.InitialNumber; i++ {
 		mapVision := make([][]types.Cell, 50)
 		for i := range mapVision {
 			mapVision[i] = make([]types.Cell, 50)
@@ -64,7 +65,8 @@ func NewSimulation() Simulation {
 		}
 		randPos := []int{-3, -2, -1, 0, 1, 2, 3}
 		ag := &types.Agent{
-			ID: fmt.Sprintf("student-%d", i),
+			ID:   fmt.Sprintf("student-%d", i),
+			Type: []rune{'S', 'H'}[rand.Intn(2)],
 			Body: types.HumanBody{
 				Thirstiness: float64(int(rand.NormFloat64()*10 + 10)),
 				Hungriness:  float64(int(rand.NormFloat64()*10 + 10)),

@@ -3,6 +3,7 @@ package types
 import (
 	"fmt"
 	"math/rand"
+	"simulation-soiree/settings"
 )
 
 type HumanActions interface {
@@ -23,8 +24,15 @@ func (stb *StudentBehavior) Deliberate() {
 
 	/** Stacked actions **/
 	if len(stb.ST.StackAction) > 0 {
-		stb.ST.Action = stb.ST.StackAction[0]
-		stb.ST.StackAction = stb.ST.StackAction[1:]
+		if stb.ST.Body.Drunkenness > 50 {
+			if rand.Intn(settings.Setting.Agents.DrunkennessMalus) == 0 {
+				stb.ST.Action = stb.ST.StackAction[0]
+				stb.ST.StackAction = stb.ST.StackAction[1:]
+			}
+		} else {
+			stb.ST.Action = stb.ST.StackAction[0]
+			stb.ST.StackAction = stb.ST.StackAction[1:]
+		}
 		return
 	}
 
@@ -46,8 +54,8 @@ func (stb *StudentBehavior) Deliberate() {
 func (stb *StudentBehavior) Act() {
 	switch stb.ST.Action {
 	case NOOP:
-		stb.ST.Body.Thirstiness -= 1
-		stb.ST.Body.Hungriness -= 1
+		stb.ST.Body.Thirstiness += 0.1
+		stb.ST.Body.Hungriness += 0.1
 	case MOVE:
 		if !stb.ST.MovingToTarget {
 			var targetCell *Cell
@@ -102,16 +110,7 @@ func (stb *StudentBehavior) Act() {
 
 		/** Next move stacking **/
 		if stb.ST.MovingToTarget && len(stb.ST.CurrentPath) > 0 {
-			if stb.ST.Body.Drunkenness > 50 {
-				randMove := rand.Intn(2)
-				if randMove == 1 {
-					stb.ST.StackAction = append(stb.ST.StackAction, MOVE)
-				} else {
-					stb.ST.StackAction = append(stb.ST.StackAction, NOOP)
-				}
-			} else {
-				stb.ST.StackAction = append(stb.ST.StackAction, MOVE)
-			}
+			stb.ST.StackAction = append(stb.ST.StackAction, MOVE)
 		}
 
 		if stb.ST.Position.Position == stb.ST.Target.Position {
@@ -147,7 +146,11 @@ func (stb *StudentBehavior) Act() {
 		if stb.ST.Body.Thirstiness >= 1 {
 			stb.ST.Body.Thirstiness = 0
 			stb.ST.Body.PeeNeed += 25
-			stb.ST.Body.Drunkenness += 15
+			if stb.ST.Type == 'S' {
+				stb.ST.Body.Drunkenness += 5
+			} else {
+				stb.ST.Body.Drunkenness += 17
+			}
 			stb.ST.StackAction = append(stb.ST.StackAction, MOVE)
 		}
 	case PEE:

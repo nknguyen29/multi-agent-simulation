@@ -128,11 +128,14 @@ func (h *Agent) EvaluateOneCell(cell *Cell) float64 {
 	switch cell.Type {
 	case FOOD:
 		if h.Body.Hungriness > threshold {
-			score += 3
+			score += 5
 		}
 	case BAR:
 		if h.Body.Thirstiness > threshold {
 			score += 6
+		}
+		if h.Type == 'H' {
+			score += 4
 		}
 	case TOILETTE:
 		if h.Body.PeeNeed > threshold {
@@ -238,7 +241,14 @@ func (h *Agent) UpdateAgent() {
 }
 
 func (h *Agent) ToString() string {
-	str := h.ID + " " + h.Position.ToString() + "\n\n"
+	profile := ""
+	if h.Type == 'H' {
+		profile = "Hard Drinker"
+	} else {
+		profile = "Soft Drinker"
+	}
+	str := h.ID + " " + h.Position.ToString() + "\n"
+	str += profile + "\n\n"
 	str += "--- Body ---" + "\n"
 	str += "Hungriness : " + fmt.Sprintf("%d", int(h.Body.Hungriness)) + "\n"
 	str += "Thirstiness : " + fmt.Sprintf("%d", int(h.Body.Thirstiness)) + "\n"

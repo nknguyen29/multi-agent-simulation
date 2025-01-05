@@ -44,7 +44,7 @@ func main() {
 	setupFriendGroups(env)
 
 	// Run text-based simulation
-	runTextSimulation(env)
+	//runTextSimulation(env)
 
 	// Then run graphical simulation
 	runGraphicalSimulation()
