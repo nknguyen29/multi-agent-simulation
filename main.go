@@ -15,6 +15,7 @@ import (
 
 // Configuration constants
 const (
+	SIMULATION_TYPE     = "graphical" // "text" or "graphical"
 	SIMULATION_DURATION = 3 * time.Hour
 	UPDATE_INTERVAL     = 10 * time.Minute
 	ENV_WIDTH           = 100
@@ -43,11 +44,12 @@ func main() {
 	// Create friend groups
 	setupFriendGroups(env)
 
-	// Run text-based simulation
-	runTextSimulation(env)
+	if SIMULATION_TYPE == "text" {
+		runTextSimulation(env)
+	} else {
+		runGraphicalSimulation(env)
+	}
 
-	// Then run graphical simulation
-	runGraphicalSimulation()
 }
 
 func setupEnvironment() *agent.Environment {
@@ -212,7 +214,8 @@ func createParticipant(name string, pos position.Position, personality agent.Per
 
 	return &agent.Participant{
 		Agent: agent.Agent{
-			ID:          name, // ATTENTION maybe change this later
+			ID:          name,         // ATTENTION maybe change this later
+			SpriteNum:   rand.Intn(9), // ATTENTION maybe change this later
 			VisionRange: 50,
 			Position:    pos,
 			Environment: env,
@@ -311,7 +314,8 @@ func createSecurityAgents(env *agent.Environment) []*agent.SecurityAgent {
 func createSecurityAgent(env *agent.Environment, assignedZone *agent.Zone, name string) *agent.SecurityAgent {
 	secAgent := &agent.SecurityAgent{
 		Agent: agent.Agent{
-			ID:          name, // ATTENTION maybe change this later
+			ID:          name,         // ATTENTION maybe change this later
+			SpriteNum:   rand.Intn(9), // ATTENTION maybe change this later
 			VisionRange: 100,
 			Position:    assignedZone.Position,
 			Environment: env,
@@ -530,8 +534,9 @@ func printFinalStatistics(env *agent.Environment, duration time.Duration) {
 	fmt.Printf("Most Tired Level: %.1f%%\n", mostTired)
 }
 
-func runGraphicalSimulation() {
-	sim := simulation.NewSimulation()
+func runGraphicalSimulation(env *agent.Environment) {
+	//sim := simulation.NewSimulation()
+	sim := simulation.NewSimulationWithEnvironment(env)
 
 	sim.UI = simulation.BuildUI(&sim)
 	ebiten.SetTPS(20)

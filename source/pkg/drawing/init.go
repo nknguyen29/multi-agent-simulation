@@ -10,6 +10,10 @@ import (
 var imgTileSheet, imgFoodSheet, imgUISheet *ebiten.Image
 
 func GetAgentSprite(id int) *ebiten.Image {
+	// if id between 0 and 9, then retrieves the sprite, if not, retrieves the 9th sprite
+	if id < 0 || id > 9 {
+		id = 9
+	}
 	sprite, _, err := ebitenutil.NewImageFromFile(fmt.Sprintf("assets/characters/studentSprite%d.png", id))
 	if err != nil {
 		log.Fatal(err)

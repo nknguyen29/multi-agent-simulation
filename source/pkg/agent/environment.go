@@ -46,7 +46,7 @@ func NewEnvironment(width, height int) *Environment {
 	return &Environment{
 		Width:           width,
 		Height:          height,
-		EntrancePoint:   position.Position{X: 0, Y: 0},
+		EntrancePoint:   position.Position{X: 15, Y: 33},
 		Zones:           make([]*Zone, 0),
 		AllParticipants: make([]*Participant, 0),
 		SecurityAgents:  make([]*SecurityAgent, 0),

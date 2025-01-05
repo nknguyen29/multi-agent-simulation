@@ -45,6 +45,25 @@ type Simulation struct {
 	UI *ebitenui.UI
 }
 
+func NewSimulationWithEnvironment(env *agent.Environment) Simulation {
+	sim := Simulation{
+		Environment:  env,
+		ScreenWidth:  ScreenWidth,
+		ScreenHeight: ScreenHeight,
+		TPS:          20,
+		Debug:        false,
+		Paused:       false,
+	}
+
+	// Initialize UI
+	sim.UI = BuildUI(&sim)
+
+	return sim
+}
+
+// Below is the NewSimulation function that initializes a default simulation environment with participants and security agents.
+// Only used for testing purposes.
+
 func NewSimulation() Simulation {
 	sim := Simulation{
 		ScreenWidth:  ScreenWidth,
@@ -71,7 +90,7 @@ func NewSimulation() Simulation {
 
 func initializeAgents(sim *Simulation) {
 	// Create participants
-	for i := 0; i < 15; i++ {
+	for i := 0; i < 5; i++ {
 		participant := createParticipant(fmt.Sprintf("%d", i), sim.Environment)
 		sim.Environment.AddParticipant(participant)
 	}
@@ -81,6 +100,7 @@ func initializeAgents(sim *Simulation) {
 		securityAgent := &agent.SecurityAgent{
 			Agent: agent.Agent{
 				ID:          fmt.Sprintf("%d", i),
+				SpriteNum:   rand.Intn(9),
 				VisionRange: 100,
 				Position:    position.Position{X: zone.Position.X, Y: zone.Position.Y},
 				Environment: sim.Environment,
@@ -96,7 +116,7 @@ func initializeAgents(sim *Simulation) {
 
 func setupEnvironment(env *agent.Environment) {
 	// Set entrance point
-	env.EntrancePoint = position.Position{X: 25, Y: 10}
+	env.EntrancePoint = position.Position{X: 20, Y: 20}
 
 	// Create consumables
 	drinks := map[string]*object.Consumable{
@@ -125,6 +145,18 @@ func setupEnvironment(env *agent.Environment) {
 		environment.BAR,
 		position.Position{X: 20, Y: 20},
 		50,
+	)
+
+	env.AddZone(
+		environment.ESPACE_DANSE,
+		position.Position{X: 35, Y: 35},
+		20,
+	)
+
+	env.AddZone(
+		environment.SCENE,
+		position.Position{X: 5, Y: 5},
+		20,
 	)
 
 	env.AddZone(
@@ -159,6 +191,8 @@ func createParticipant(id string, env *agent.Environment) *agent.Participant {
 
 	participant := &agent.Participant{
 		Agent: agent.Agent{
+			ID:          id,
+			SpriteNum:   rand.Intn(9),
 			VisionRange: 50,
 			Position:    startPos,
 			Environment: env,

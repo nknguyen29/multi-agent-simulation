@@ -36,9 +36,9 @@ type Agent struct {
 	Environment     *Environment         // Reference to the environment
 	ID              string               // Unique identifier for the agent
 	SpriteNum       int                  // Sprite number for animation
-	MovingDirection int                  // Direction of movement
+	MovingDirection int                  // Direction of movement for animation
 	FrameCount      int                  // Frame count for animation
-	CurrentPath     []*position.Position // Current path to follow
+	CurrentPath     []*position.Position // Current path for animation
 }
 
 // Perceive gathers information about the environment within vision range
