@@ -1,0 +1,6 @@
+{
+  "agents": {
+    "initialNumber": 30,
+    "drunkennessMalus": 5
+  }
+}
