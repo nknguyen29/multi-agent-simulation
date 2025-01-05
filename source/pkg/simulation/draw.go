@@ -33,6 +33,16 @@ func (s *Simulation) Draw(screen *ebiten.Image) {
 
 	if s.SelectedAgent != "" {
 		_, ag := s.Board.AgentManager.GetAgent(s.SelectedAgent)
+		if ag == nil {
+			s.SelectedAgent = ""
+			s.AgentDesc.SetText("Select an agent")
+		} else {
+			s.AgentDesc.SetText(ag.String)
+		}
+	}
+
+	if s.SelectedAgent != "" {
+		_, ag := s.Board.AgentManager.GetAgent(s.SelectedAgent)
 		drawing.DrawBoard(screen, tilemapJSON)
 		drawing.DrawUI(screen, tileUIJSON, ag)
 		drawing.DrawAgents(screen, s.Board.AgentManager.Agents, ag, s.Debug)

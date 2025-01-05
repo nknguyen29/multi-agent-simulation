@@ -1,7 +1,7 @@
-package position
+package types
 
 type Item struct { // Une fois Agent crée stocker des agents avec priorité
-	//value    Agent
+	value    Agent
 	priority float64
 }
 

@@ -2,7 +2,7 @@ package objet
 
 import (
 	"fmt"
-	"simulation-soiree/source/pkg/position"
+	"simulation-soiree/source/pkg/types"
 )
 
 // Consommable (ex. nourriture, boisson)
@@ -18,7 +18,7 @@ type Stand struct {
 	Type            string
 	Prix            float64
 	CapaciteService int
-	Position        position.Position
+	Position        types.Point2D
 }
 
 func (s Stand) String() string {

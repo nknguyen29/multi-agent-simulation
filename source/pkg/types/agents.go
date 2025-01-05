@@ -2,6 +2,7 @@ package types
 
 import (
 	"fmt"
+	"math"
 	"math/rand"
 )
 
@@ -31,10 +32,11 @@ const (
 	PEE
 )
 
-func (h *Agent) MoveToHexagon(cell *Cell) {
+func (h *Agent) MoveToCell(cell *Cell) {
 	h.Position = cell
 	h.Body.Hungriness += 0.2
-	h.Body.Thirstiness += 0.4
+	h.Body.Thirstiness += 0.1
+	h.Body.DanceDesire += 0.1
 }
 
 func (h *Agent) actionToStr() (action string) {
@@ -85,6 +87,8 @@ type Agent struct {
 	FriendGroup   *FriendGroup
 	Terminated    bool
 
+	String string
+
 	Behavior HumanActions
 }
 
@@ -100,24 +104,45 @@ type FriendGroup struct {
 }
 
 const (
-	DistanceMultiplier = 0.5
+	DistanceMultiplier = 0.1
 )
+
+func NewHuman(id string, Type rune, body HumanBody, stats HumanStats, mapVision [][]Cell, position *Cell, target *Cell, movingToTarget bool, currentPath []*Point2D, board *Board, comOut agentToManager, comIn managerToAgent, agentRelation map[string]string) *Agent {
+	return &Agent{ID: id, Type: Type, Body: body, Stats: stats, MapVision: mapVision, Position: position, Target: target, MovingToTarget: movingToTarget, CurrentPath: currentPath, Board: board, ComOut: comOut, ComIn: comIn, AgentRelation: agentRelation}
+}
 
 func (h *Agent) EvaluateOneCell(cell *Cell) float64 {
 	var score = 1.0
+	threshold := 50.0
 
 	dist := distance(*h.Position, *cell)
 	score -= dist * DistanceMultiplier
 
+	if cell.Type == WALL {
+		return math.Inf(-1)
+	}
 	if cell == nil {
 		return score
 	}
 
-	//switch cell.Type {}
-
-	for _, nb := range h.Board.GetNeighbours(*cell) {
-		if nb.Type == NONE {
-			break
+	switch cell.Type {
+	case FOOD:
+		if h.Body.Hungriness > threshold {
+			score += 3
+		}
+	case BAR:
+		if h.Body.Thirstiness > threshold {
+			score += 6
+		}
+	case TOILETTE:
+		if h.Body.PeeNeed > threshold {
+			score += 8
+		}
+	case MUSIC:
+		if h.Body.DanceDesire > threshold || (h.Body.Hungriness < threshold && h.Body.Thirstiness < threshold && h.Body.PeeNeed < threshold) {
+			score += 10
+		} else {
+			score += 1
 		}
 	}
 
@@ -152,21 +177,29 @@ func (h *Agent) BestMove(surroundingCell []*Cell) *Cell {
 	return randCell
 }
 
+func (h *Agent) GetNeighboursWithinAcuity() []*Cell {
+	neighbours := h.Board.GetNeighbours(*h.Position)
+	visited := make(map[*Cell]bool)
+	for i := 1; i < h.Stats.Acuity; i++ {
+		for _, neighbour := range neighbours {
+			if neighbour == nil {
+				continue
+			}
+			if _, ok := visited[neighbour]; !ok {
+				visited[neighbour] = true
+				neighbours = append(neighbours, h.Board.GetNeighbours(*neighbour)...)
+			}
+		}
+	}
+
+	return neighbours
+}
+
 func (h *Agent) Perceive() {
-	listHumans := make([]*Agent, 0)
 	cases := make([]*Cell, 0)
 	cases = append(cases, h.Position)
 	cases = append(cases, h.Board.GetNeighbours(*h.Position)...)
-	for _, v := range cases {
-		for _, p := range v.Agents {
-			fmt.Println("cases", v)
-			listHumans = append(listHumans, p)
-		}
-	}
-	h.Neighbours = listHumans
-	fmt.Println("h.Neighbours", h.Neighbours)
-	for _, v := range h.Behavior.GetNeighboursWithinAcuity() {
-		fmt.Println("accuity", v)
+	for _, v := range h.GetNeighboursWithinAcuity() {
 		if v == nil {
 			continue
 		}
@@ -174,9 +207,42 @@ func (h *Agent) Perceive() {
 	}
 }
 
+func (h *Agent) AsLeft() bool {
+	return h.Body.Hungriness >= 100 || h.Body.Thirstiness >= 100 || h.Body.PeeNeed >= 100 || h.Body.Drunkenness >= 100
+}
+
+func (h *Agent) CloseUpdate() {
+	if h.AsLeft() {
+		h.ComOut = agentToManager{AgentID: h.ID, Action: "die", Pos: h.Position, commOut: make(chan managerToAgent)}
+		h.Board.AgentManager.messIn <- h.ComOut
+	}
+	if h.Body.Drunkenness < 0 {
+		h.Body.Drunkenness = 0
+	}
+	if h.Body.Hungriness < 0 {
+		h.Body.Hungriness = 0
+	}
+
+}
+
 func (h *Agent) UpdateAgent() {
 	h.Terminated = false
 	h.Perceive()
-	//h.Behavior.Deliberate()
-	//h.Behavior.Act()
+	h.Behavior.Deliberate()
+	h.Behavior.Act()
+	h.CloseUpdate()
+	h.String = h.ToString()
+}
+
+func (h *Agent) ToString() string {
+	str := h.ID + " " + h.Position.ToString() + "\n\n"
+	str += "--- Body ---" + "\n"
+	str += "Hungriness : " + fmt.Sprintf("%d", int(h.Body.Hungriness)) + "\n"
+	str += "Thirstiness : " + fmt.Sprintf("%d", int(h.Body.Thirstiness)) + "\n"
+	str += "DanceDesire : " + fmt.Sprintf("%d", int(h.Body.DanceDesire)) + "\n"
+	str += "PeeNeed : " + fmt.Sprintf("%d", int(h.Body.PeeNeed)) + "\n"
+	str += "Drunkenness : " + fmt.Sprintf("%d", int(h.Body.Drunkenness)) + "\n\n"
+
+	str += "Doing : " + h.actionToStr()
+	return str
 }

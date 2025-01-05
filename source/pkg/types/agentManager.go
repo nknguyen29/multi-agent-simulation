@@ -45,10 +45,19 @@ func (agMan *AgentManager) GetAgent(id string) (int, *Agent) {
 }
 
 func (agMan *AgentManager) executeResources(request agentToManager) {
-	return
+	switch request.Action {
+	case "die":
+		i, agent := agMan.GetAgent(request.AgentID)
+		if agent == nil {
+			return
+		}
+		agMan.Agents = append(agMan.Agents[:i], agMan.Agents[i+1:]...)
+		fmt.Println(agMan.Agents)
+		fmt.Println("\033[0m", agent.ID, "\033[30mas left the party, there are\033[0m", len(agMan.Agents), "\033[30mstudents left\033[0m.")
+	}
 }
 
 func (agMan *AgentManager) Start() {
 	fmt.Println("Starting agent manager")
-	//go agMan.startResources()
+	go agMan.startResources()
 }

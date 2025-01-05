@@ -119,8 +119,6 @@ func DrawUI(screen *ebiten.Image, ui *TilemapJSON, agent *types.Agent) {
 		agtSprite := getAgentSprite(agent.SpriteNum)
 		drawImage(screen, 53, 33, agent.MovingDirection, agent.FrameCount, 2, agtSprite)
 
-		drawImage(screen, 55, 37, 2, 0, 1.5, imgFoodSheet)
-		drawImage(screen, 55, 40, 1, 0, 1.5, imgFoodSheet)
 	}
 }
 
@@ -141,22 +139,17 @@ func DrawAgents(screen *ebiten.Image, agts []*types.Agent, agent *types.Agent, d
 				float32(x0-2),
 				float32(y0-2),
 				float32(20), float32(20), colornames.Aliceblue, false)
-			/*
-				DrawLine(screen, float32(x0), float32(y0), float32(x0), float32(y1), 10, colornames.Green)
-				DrawLine(screen, float32(x0), float32(y0), float32(x1), float32(y0), 10, colornames.Green)
-				DrawLine(screen, float32(x1), float32(y0), float32(x1), float32(y1), 10, colornames.Green)
-				DrawLine(screen, float32(x0), float32(y1), float32(x1), float32(y1), 10, colornames.Green)
-
-			*/
 		}
 
 		agtSprite := getAgentSprite(agt.SpriteNum)
 		drawImage(screen, x, y, agt.MovingDirection, agt.FrameCount, 1, agtSprite)
 
 		if (agt.CurrentPath != nil && len(agt.CurrentPath) > 0) && drawPath {
-			x0, y0 := agt.Position.Position.X*16+8, agt.Position.Position.Y*16+8
+			/*x0, y0 := agt.Position.Position.X*16+8, agt.Position.Position.Y*16+8
 			x1, y1 := agt.CurrentPath[0].X*16+8, agt.CurrentPath[0].Y*16+8
 			DrawLine(screen, float32(x0), float32(y0), float32(x1), float32(y1), 2, colornames.Lightgreen)
+
+			*/
 			for i := 0; i < len(agt.CurrentPath)-1; i++ {
 				xa, ya := agt.CurrentPath[i].X*16+8, agt.CurrentPath[i].Y*16+8
 				xb, yb := agt.CurrentPath[i+1].X*16+8, agt.CurrentPath[i+1].Y*16+8

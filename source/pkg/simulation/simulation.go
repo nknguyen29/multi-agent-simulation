@@ -3,6 +3,7 @@ package simulation
 import (
 	"fmt"
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"image"
 	"image/color"
@@ -38,6 +39,9 @@ type Simulation struct {
 	zoomFactor       float64
 
 	SelectedAgent string
+	SavedLen      int
+	Selector      *widget.List
+	AgentDesc     *widget.TextArea
 
 	UI *ebitenui.UI
 }
@@ -50,10 +54,26 @@ func NewSimulation() Simulation {
 	sim.Board.Generate()
 	sim.Board.AgentManager.Start()
 
-	for i := 0; i < 15; i++ {
+	for i := 0; i < 25; i++ {
+		mapVision := make([][]types.Cell, 50)
+		for i := range mapVision {
+			mapVision[i] = make([]types.Cell, 50)
+			for j := range mapVision[i] {
+				mapVision[i][j] = types.Cell{Position: &types.Point2D{X: -1, Y: -1}}
+			}
+		}
 		ag := &types.Agent{
-			ID:             fmt.Sprintf("student-%d", i),
-			Position:       sim.Board.Cases[20][12],
+			ID: fmt.Sprintf("student-%d", i),
+			Body: types.HumanBody{
+				Thirstiness: float64(int(rand.NormFloat64()*10 + 10)),
+				Hungriness:  float64(int(rand.NormFloat64()*10 + 10)),
+			},
+			Stats: types.HumanStats{
+				Sociability: int(rand.NormFloat64()*10 + 40),
+				Acuity:      rand.Intn(2) + 25,
+			},
+			Position:       sim.Board.Cases[15][8],
+			MapVision:      mapVision,
 			SpriteNum:      rand.Intn(9),
 			Target:         nil,
 			MovingToTarget: false,
@@ -64,6 +84,7 @@ func NewSimulation() Simulation {
 		}
 
 		sim.Board.AgentManager.Agents = append(sim.Board.AgentManager.Agents, ag)
+		ag.Behavior = &types.StudentBehavior{ST: ag}
 		sim.Board.AgentManager.Count++
 
 	}
