@@ -134,7 +134,6 @@ func (stb *StudentBehavior) Act() {
 		if stb.ST.Body.Hungriness >= 1 {
 			stb.ST.Body.Hungriness -= 60
 			stb.ST.Body.Thirstiness += 3
-			stb.ST.Body.Drunkenness -= 5
 			stb.ST.StackAction = append(stb.ST.StackAction, NOOP)
 			stb.ST.StackAction = append(stb.ST.StackAction, MOVE)
 		}
@@ -151,7 +150,7 @@ func (stb *StudentBehavior) Act() {
 		if stb.ST.Body.Thirstiness >= 1 {
 			stb.ST.Body.Thirstiness = 0
 			stb.ST.Body.PeeNeed += 25
-			stb.ST.Body.Drunkenness += 10
+			stb.ST.Body.Drunkenness += 15
 			stb.ST.StackAction = append(stb.ST.StackAction, NOOP)
 			stb.ST.StackAction = append(stb.ST.StackAction, MOVE)
 		}

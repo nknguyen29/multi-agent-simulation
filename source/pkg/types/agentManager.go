@@ -53,7 +53,7 @@ func (agMan *AgentManager) executeResources(request agentToManager) {
 		}
 		agMan.Agents = append(agMan.Agents[:i], agMan.Agents[i+1:]...)
 		fmt.Println(agMan.Agents)
-		fmt.Println("\033[0m", agent.ID, "\033[30mas left the party, there are\033[0m", len(agMan.Agents), "\033[30mstudents left\033[0m.")
+		fmt.Println("\033[0m", agent.ID, "\033[32mas left the party, there are\033[0m", len(agMan.Agents), "\033[32mstudents left\033[0m.")
 	}
 }
 

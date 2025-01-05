@@ -62,6 +62,7 @@ func NewSimulation() Simulation {
 				mapVision[i][j] = types.Cell{Position: &types.Point2D{X: -1, Y: -1}}
 			}
 		}
+		randPos := []int{-3, -2, -1, 0, 1, 2, 3}
 		ag := &types.Agent{
 			ID: fmt.Sprintf("student-%d", i),
 			Body: types.HumanBody{
@@ -72,7 +73,7 @@ func NewSimulation() Simulation {
 				Sociability: int(rand.NormFloat64()*10 + 40),
 				Acuity:      rand.Intn(2) + 25,
 			},
-			Position:       sim.Board.Cases[15][8],
+			Position:       sim.Board.Cases[15+randPos[rand.Intn(6)]][11+randPos[rand.Intn(6)]],
 			MapVision:      mapVision,
 			SpriteNum:      rand.Intn(9),
 			Target:         nil,

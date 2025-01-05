@@ -139,10 +139,10 @@ func (h *Agent) EvaluateOneCell(cell *Cell) float64 {
 			score += 8
 		}
 	case MUSIC:
-		if h.Body.DanceDesire > threshold || (h.Body.Hungriness < threshold && h.Body.Thirstiness < threshold && h.Body.PeeNeed < threshold) {
+		if h.Body.Hungriness < threshold && h.Body.Thirstiness < threshold && h.Body.PeeNeed < threshold {
 			score += 10
 		} else {
-			score += 1
+			score += 3
 		}
 	}
 
@@ -221,6 +221,9 @@ func (h *Agent) CloseUpdate() {
 	}
 	if h.Body.Hungriness < 0 {
 		h.Body.Hungriness = 0
+	}
+	if h.Body.Thirstiness < 0 {
+		h.Body.Thirstiness = 0
 	}
 
 }
