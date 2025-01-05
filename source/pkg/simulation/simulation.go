@@ -50,7 +50,7 @@ func NewSimulationWithEnvironment(env *agent.Environment) Simulation {
 		Environment:  env,
 		ScreenWidth:  ScreenWidth,
 		ScreenHeight: ScreenHeight,
-		TPS:          20,
+		TPS:          5,
 		Debug:        false,
 		Paused:       false,
 	}

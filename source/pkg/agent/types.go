@@ -9,10 +9,10 @@ import (
 const (
 	MAX_DRUNKENNESS        = 100.0 // Maximum possible drunkenness level
 	MAX_SATISFACTION       = 100.0 // Maximum possible satisfaction level
-	CRITICAL_DRUNKENNESS   = 80.0  // Level at which security intervenes
-	SATISFACTION_THRESHOLD = 30.0  // Minimum acceptable satisfaction
-	MAX_TIME_UNSATISFIED   = 600.0 // Maximum time (seconds) participant tolerates being unsatisfied
-	INTERACTION_DISTANCE   = 2.0   // Distance for social interactions
+	CRITICAL_DRUNKENNESS   = 90.0  // Level at which security intervenes
+	SATISFACTION_THRESHOLD = 0.0   // Minimum acceptable satisfaction
+	MAX_TIME_UNSATISFIED   = 20.0  // Maximum time (seconds) participant tolerates being unsatisfied
+	INTERACTION_DISTANCE   = 5.0   // Distance for social interactions
 	MOVEMENT_SPEED         = 1     // Base movement speed
 	PATROL_RADIUS          = 5     // Security patrol radius
 	MAX_GROUP_DISTANCE     = 10.0  // Maximum distance between group members

@@ -4,29 +4,17 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"golang.org/x/image/colornames"
-	"image"
+	"image/color"
 	"log"
-	"math/rand"
 	"simulation-soiree/source/pkg/agent"
 	"simulation-soiree/source/pkg/drawing"
 )
 
 func (s *Simulation) Draw(screen *ebiten.Image) {
-	// Camera controls
-	if ebiten.IsKeyPressed(ebiten.KeyD) {
-		s.cameraX += 10
-	}
-	if ebiten.IsKeyPressed(ebiten.KeyA) {
-		s.cameraX -= 10
-	}
-	if ebiten.IsKeyPressed(ebiten.KeyS) {
-		s.cameraY += 10
-	}
-	if ebiten.IsKeyPressed(ebiten.KeyW) {
-		s.cameraY -= 10
-	}
+	// Create background
+	screen.Fill(s.backgroundColor)
 
-	// Draw base map
+	// Draw base map first
 	tilemapJSON, err := drawing.NewTilemapJSON("assets/map/mapParking.json")
 	if err != nil {
 		log.Fatal(err)
@@ -39,48 +27,24 @@ func (s *Simulation) Draw(screen *ebiten.Image) {
 		log.Fatal(err)
 	}
 
-	// Draw participants and agents
+	// Convert participants to drawing format
+	var selectedParticipant *agent.Participant
 	if s.SelectedAgent != "" {
-		selectedParticipant := s.findSelectedParticipant()
-		drawing.DrawUI(screen, tileUIJSON, &selectedParticipant.Agent)
-		s.drawParticipants(screen, selectedParticipant)
-	} else {
-		drawing.DrawUI(screen, tileUIJSON, nil)
-		s.drawParticipants(screen, nil)
+		selectedParticipant = s.findSelectedParticipant()
 	}
 
+	// Draw UI and agents
+	drawing.DrawUI(screen, tileUIJSON, nil) // selectedParticipant
+
+	// Draw all participants
+	if s.Environment != nil && len(s.Environment.AllParticipants) > 0 {
+		s.drawParticipants(screen, selectedParticipant)
+	}
+
+	// Draw UI overlay last
 	if !ebiten.IsKeyPressed(ebiten.KeySpace) {
 		s.UI.Draw(screen)
 	}
-}
-
-func (s *Simulation) findSelectedParticipant() *agent.Participant {
-	for _, p := range s.Environment.AllParticipants {
-		if p.Agent.String() == s.SelectedAgent {
-			return p
-		}
-	}
-	return nil
-}
-
-func getAgentSprite(id int) *ebiten.Image {
-	return drawing.GetAgentSprite(id)
-}
-
-func drawImage(screen *ebiten.Image, x, y int, moving bool, frame int, scale float64, img *ebiten.Image) {
-	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Scale(scale, scale)
-	op.GeoM.Translate(float64(x*16), float64(y*16))
-
-	// Select the appropriate sprite frame based on movement
-	spriteX := 0
-	if moving {
-		spriteX = 16
-	}
-
-	screen.DrawImage(img.SubImage(
-		image.Rect(spriteX, frame*16, spriteX+16, frame*16+16),
-	).(*ebiten.Image), op)
 }
 
 func (s *Simulation) drawParticipants(screen *ebiten.Image, selected *agent.Participant) {
@@ -89,6 +53,7 @@ func (s *Simulation) drawParticipants(screen *ebiten.Image, selected *agent.Part
 			continue
 		}
 
+		// Get position from the agent
 		x := p.Position.X
 		y := p.Position.Y
 
@@ -100,13 +65,25 @@ func (s *Simulation) drawParticipants(screen *ebiten.Image, selected *agent.Part
 				20, 20,
 				colornames.Aliceblue,
 				false)
+
+			// Debug: draw path or destination if available
+			if p.State.CurrentActivity == "moving" {
+				targetX := float32(x*16 + 8)
+				targetY := float32(y*16 + 8)
+				vector.DrawFilledCircle(screen, targetX, targetY, 3, color.RGBA{R: 255, G: 0, B: 0, A: 255}, false)
+			}
+		}
+
+		// Determine sprite direction based on movement
+		movingDirection := 0 // default facing down
+		if p.State.CurrentActivity == "moving" {
+			// For now just use a default moving animation
+			movingDirection = 1
 		}
 
 		// Draw participant sprite
-		spriteIndex := rand.Intn(14) + 1
-		sprite := getAgentSprite(spriteIndex)
-		isMoving := p.State.CurrentActivity == "moving"
-		drawImage(screen, x, y, isMoving, 0, 1, sprite)
+		sprite := drawing.GetAgentSprite(p.Agent.SpriteNum)
+		drawing.DrawAgentSprite(screen, x, y, movingDirection, 0, sprite)
 	}
 
 	// Draw security agents
@@ -114,7 +91,27 @@ func (s *Simulation) drawParticipants(screen *ebiten.Image, selected *agent.Part
 		x := sa.Position.X
 		y := sa.Position.Y
 
-		sprite := getAgentSprite(9) // Use a specific sprite for security
-		drawImage(screen, x, y, false, 0, 1, sprite)
+		sprite := drawing.GetAgentSprite(9) // Special sprite for security
+		drawing.DrawAgentSprite(screen, x, y, 0, 0, sprite)
 	}
+
+	// Draw paths in debug mode
+	if s.Debug {
+		for _, p := range s.Environment.AllParticipants {
+			if p.State.CurrentActivity == "moving" {
+				x := float32(p.Position.X*16 + 8)
+				y := float32(p.Position.Y*16 + 8)
+				vector.DrawFilledCircle(screen, x, y, 2, color.RGBA{R: 0, G: 255, B: 0, A: 255}, false)
+			}
+		}
+	}
+}
+
+func (s *Simulation) findSelectedParticipant() *agent.Participant {
+	for _, p := range s.Environment.AllParticipants {
+		if p.Agent.String() == s.SelectedAgent {
+			return p
+		}
+	}
+	return nil
 }

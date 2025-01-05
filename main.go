@@ -16,8 +16,8 @@ import (
 // Configuration constants
 const (
 	SIMULATION_TYPE     = "graphical" // "text" or "graphical"
-	SIMULATION_DURATION = 3 * time.Hour
-	UPDATE_INTERVAL     = 10 * time.Minute
+	SIMULATION_DURATION = 3 * time.Minute
+	UPDATE_INTERVAL     = 1 * time.Second
 	ENV_WIDTH           = 100
 	ENV_HEIGHT          = 100
 	NUM_PARTICIPANTS    = 20
@@ -69,19 +69,19 @@ func createConsumables() map[string]*object.Consumable {
 		"beer": {
 			Name:              "Beer",
 			Price:             5.0,
-			DrunkennessEffect: 15.0,
+			DrunkennessEffect: 5.0,
 			SatietyEffect:     2.0,
 		},
 		"cocktail": {
 			Name:              "Cocktail",
 			Price:             8.0,
-			DrunkennessEffect: 20.0,
+			DrunkennessEffect: 10.0,
 			SatietyEffect:     1.0,
 		},
 		"shot": {
 			Name:              "Shot",
 			Price:             4.0,
-			DrunkennessEffect: 25.0,
+			DrunkennessEffect: 20.0,
 			SatietyEffect:     0.0,
 		},
 		"water": {
@@ -117,34 +117,50 @@ func setupZonesAndStands(env *agent.Environment, consumables map[string]*object.
 	vipBar := &object.Stand{
 		Type:            object.VIP_BAR,
 		ServiceCapacity: 2,
-		Position:        position.Position{X: 40, Y: 20},
+		Position:        position.Position{X: 19, Y: 19},
 		Consumables:     []*object.Consumable{consumables["cocktail"], consumables["shot"]},
 	}
 
 	foodStand := &object.Stand{
 		Type:            object.FOOD_STAND,
 		ServiceCapacity: 4,
-		Position:        position.Position{X: 30, Y: 40},
+		Position:        position.Position{X: 21, Y: 21},
 		Consumables:     []*object.Consumable{consumables["snack"], consumables["meal"]},
 	}
 
 	// Create zones
+	env.AddZone(
+		environment.ENTREE,
+		position.Position{X: 15, Y: 33},
+		20)
+
+	env.AddZone(
+		environment.SCENE,
+		position.Position{X: 10, Y: 10},
+		3,
+	)
+
 	barZone := env.AddZone(
 		environment.BAR,
 		position.Position{X: 20, Y: 20},
-		50,
+		3,
 	)
 
-	danceZone := env.AddZone(
+	env.AddZone(
+		environment.TOILETTES,
+		position.Position{X: 30, Y: 30},
+		2)
+
+	env.AddZone(
 		environment.ESPACE_DANSE,
-		position.Position{X: 50, Y: 50},
-		100,
+		position.Position{X: 40, Y: 40},
+		5,
 	)
 
 	// Add stands to zones
 	env.AddStand(mainBar, barZone)
 	env.AddStand(vipBar, barZone)
-	env.AddStand(foodStand, danceZone)
+	env.AddStand(foodStand, barZone)
 }
 
 func createParticipants(env *agent.Environment) []*agent.Participant {
@@ -172,7 +188,7 @@ func createParticipants(env *agent.Environment) []*agent.Participant {
 		)
 
 		// Some participants bring drinks
-		if rand.Float64() < 0.3 {
+		if rand.Float64() < 0.1 {
 			participants[i].BroughtDrinks = append(
 				participants[i].BroughtDrinks,
 				*createRandomDrink(),
@@ -287,9 +303,9 @@ func determineInitialBudget(personality agent.PersonalityType) float64 {
 
 func createRandomDrink() *object.Consumable {
 	drinks := []object.Consumable{
-		{Name: "Beer", DrunkennessEffect: 15.0},
-		{Name: "Wine", DrunkennessEffect: 20.0},
-		{Name: "Vodka", DrunkennessEffect: 30.0},
+		{Name: "Beer", DrunkennessEffect: 5.0},
+		{Name: "Wine", DrunkennessEffect: 10.0},
+		{Name: "Vodka", DrunkennessEffect: 20.0},
 	}
 	randomIndex := rand.Intn(len(drinks))
 	return &drinks[randomIndex]
@@ -321,7 +337,7 @@ func createSecurityAgent(env *agent.Environment, assignedZone *agent.Zone, name 
 			Environment: env,
 		},
 		AssignedZone:      assignedZone,
-		PatrolInterval:    30 * time.Second,
+		PatrolInterval:    10 * time.Second,
 		CurrentPointIndex: 0,
 	}
 	secAgent.InitializePatrolPoints()
@@ -539,7 +555,7 @@ func runGraphicalSimulation(env *agent.Environment) {
 	sim := simulation.NewSimulationWithEnvironment(env)
 
 	sim.UI = simulation.BuildUI(&sim)
-	ebiten.SetTPS(20)
+	ebiten.SetTPS(5)
 	ebiten.SetWindowSize(1136, 800)
 
 	if err := ebiten.RunGame(&sim); err != nil {

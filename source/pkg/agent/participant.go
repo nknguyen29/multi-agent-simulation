@@ -3,9 +3,11 @@ package agent
 import (
 	"errors"
 	"fmt"
+	"log"
 	"math"
 	"simulation-soiree/source/pkg/environment"
 	"simulation-soiree/source/pkg/object"
+	"simulation-soiree/source/pkg/position"
 	"time"
 )
 
@@ -94,6 +96,7 @@ func (p *Participant) Deliberate(perception ParticipantPerception) ParticipantDe
 	if p.ShouldLeave() {
 		decision.SelectedAction = "leave"
 		decision.Urgency = 1.0
+		decision.TargetZone = p.findNearestZoneByType(perception.VisibleZones, environment.ENTREE)
 		return decision
 	}
 
@@ -127,10 +130,33 @@ func (p *Participant) Deliberate(perception ParticipantPerception) ParticipantDe
 	return decision
 }
 
+// Move implements participant-specific movement
+func (p *Participant) Move(newPosition position.Position) {
+	// Handle zone transition
+	oldZone := p.Environment.GetZoneAt(p.Position)
+	newZone := p.Environment.GetZoneAt(newPosition)
+
+	if newZone != oldZone {
+		log.Printf("Participant moving to %v (old zone: %v, new zone: %v)",
+			newPosition, oldZone, newZone)
+		if oldZone != nil {
+			oldZone.RemoveParticipant(p)
+		}
+		if newZone != nil {
+			newZone.AddParticipant(p)
+		}
+	}
+
+	p.Agent.Move(newPosition)
+}
+
 // Act implements participant-specific actions
 func (p *Participant) Act(decision ParticipantDecision) {
 	switch decision.SelectedAction {
 	case "leave":
+		if decision.TargetZone != nil {
+			p.Move(decision.TargetZone.Position)
+		}
 		p.Leave()
 
 	case "seek_toilet":
@@ -162,6 +188,9 @@ func (p *Participant) Act(decision ParticipantDecision) {
 			p.State.SocialNeed = math.Max(0, p.State.SocialNeed-15)
 			p.Satisfaction.SocialSatisfaction += 5
 		}
+	// default case : print a warning
+	default:
+		//log.Printf("No choice: %s", decision.SelectedAction)
 	}
 
 	p.LastUpdate = time.Now()

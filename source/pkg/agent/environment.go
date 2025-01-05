@@ -117,8 +117,17 @@ func (e *Environment) AddStand(stand *object.Stand, zone *Zone) {
 //	A pointer to the Zone at the specified position, or nil if no zone is found
 func (e *Environment) GetZoneAt(pos position.Position) *Zone {
 	for _, zone := range e.Zones {
-		// Simple box collision check - could be made more sophisticated
-		if abs(zone.Position.X-pos.X) <= 5 && abs(zone.Position.Y-pos.Y) <= 5 {
+		// Check if position is within zone boundaries
+		// Assuming zones are rectangular areas with the position at the center
+		zoneWidth := 5 // Adjust these values based on zone sizes
+		zoneHeight := 5
+
+		minX := zone.Position.X - zoneWidth/2
+		maxX := zone.Position.X + zoneWidth/2
+		minY := zone.Position.Y - zoneHeight/2
+		maxY := zone.Position.Y + zoneHeight/2
+
+		if pos.X >= minX && pos.X <= maxX && pos.Y >= minY && pos.Y <= maxY {
 			return zone
 		}
 	}
