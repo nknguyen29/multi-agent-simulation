@@ -42,7 +42,6 @@ type Simulation struct {
 
 	SelectedAgent string
 
-	// TODO: Add UI
 	UI *ebitenui.UI
 }
 

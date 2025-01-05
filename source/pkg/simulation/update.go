@@ -5,7 +5,6 @@ import (
 )
 
 func (s *Simulation) Update() error {
-	// TODO UI update
 	s.UI.Update()
 
 	if s.Paused {

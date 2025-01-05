@@ -162,7 +162,7 @@ func createParticipants(env *agent.Environment) []*agent.Participant {
 		budget := determineInitialBudget(personality)
 
 		participants[i] = createParticipant(
-			fmt.Sprintf("%d", i), // TODO fmt.Sprintf("Participant%d", i),
+			fmt.Sprintf("%d", i), // ATTENTION fmt.Sprintf("Participant%d", i),
 			env.EntrancePoint,
 			personality,
 			budget,
@@ -212,7 +212,7 @@ func createParticipant(name string, pos position.Position, personality agent.Per
 
 	return &agent.Participant{
 		Agent: agent.Agent{
-			ID:          name, // TODO maybe change this later
+			ID:          name, // ATTENTION maybe change this later
 			VisionRange: 50,
 			Position:    pos,
 			Environment: env,
@@ -302,7 +302,7 @@ func createSecurityAgents(env *agent.Environment) []*agent.SecurityAgent {
 
 	// Create security agents for each zone
 	for i := 0; i < numAgents; i++ {
-		agents[i] = createSecurityAgent(env, env.Zones[i], fmt.Sprintf("%d", i)) // TODO fmt.Sprintf("Zone%d", i)
+		agents[i] = createSecurityAgent(env, env.Zones[i], fmt.Sprintf("%d", i)) // ATTENTION fmt.Sprintf("Zone%d", i)
 	}
 
 	return agents
@@ -311,7 +311,7 @@ func createSecurityAgents(env *agent.Environment) []*agent.SecurityAgent {
 func createSecurityAgent(env *agent.Environment, assignedZone *agent.Zone, name string) *agent.SecurityAgent {
 	secAgent := &agent.SecurityAgent{
 		Agent: agent.Agent{
-			ID:          name, // TODO maybe change this later
+			ID:          name, // ATTENTION maybe change this later
 			VisionRange: 100,
 			Position:    assignedZone.Position,
 			Environment: env,
@@ -533,7 +533,6 @@ func printFinalStatistics(env *agent.Environment, duration time.Duration) {
 func runGraphicalSimulation() {
 	sim := simulation.NewSimulation()
 
-	// TODO UI update
 	sim.UI = simulation.BuildUI(&sim)
 	ebiten.SetTPS(20)
 	ebiten.SetWindowSize(1136, 800)

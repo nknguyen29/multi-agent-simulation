@@ -50,7 +50,6 @@ func (s *Simulation) Draw(screen *ebiten.Image) {
 	}
 
 	if !ebiten.IsKeyPressed(ebiten.KeySpace) {
-		// TODO: Draw UI
 		s.UI.Draw(screen)
 	}
 }
