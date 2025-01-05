@@ -178,6 +178,7 @@ func newAgentChoice(sim *Simulation) *widget.List {
 
 	padding := widget.NewInsetsSimple(1)
 	padding.Right = 10
+	padding.Bottom = 50
 
 	list := widget.NewList(
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
@@ -237,40 +238,43 @@ func newAgentChoice(sim *Simulation) *widget.List {
 func makeAgentDetails() *widget.TextArea {
 	face := loadFont(14)
 
+	padding := widget.NewInsetsSimple(1)
+	padding.Top = 1
+
 	textarea := widget.NewTextArea(
 		widget.TextAreaOpts.ContainerOpts(
 			widget.ContainerOpts.WidgetOpts(
 				widget.WidgetOpts.LayoutData(widget.RowLayoutData{
 					Position:  widget.RowLayoutPositionCenter,
-					MaxWidth:  300,
+					MaxWidth:  200,
 					MaxHeight: 100,
 				}),
-				widget.WidgetOpts.MinSize(200, 200),
+				widget.WidgetOpts.MinSize(150, 200),
 			),
 		),
-		widget.TextAreaOpts.ControlWidgetSpacing(2),
+		widget.TextAreaOpts.ControlWidgetSpacing(1),
 		widget.TextAreaOpts.ProcessBBCode(true),
-		widget.TextAreaOpts.FontColor(color.White),
+		widget.TextAreaOpts.FontColor(color.RGBA{R: 0, G: 0, B: 0, A: 255}),
 		widget.TextAreaOpts.FontFace(face),
-		widget.TextAreaOpts.Text("Select an agent to see it's statistics"),
+		widget.TextAreaOpts.Text("Select an agent"),
 		widget.TextAreaOpts.ShowVerticalScrollbar(),
-		widget.TextAreaOpts.TextPadding(widget.NewInsetsSimple(10)),
+		widget.TextAreaOpts.TextPadding(padding),
 		widget.TextAreaOpts.ScrollContainerOpts(
 			widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{
-				Idle: idleBackground,
+				Idle: transparent,
 				Mask: idleBackground,
 			}),
 		),
 		widget.TextAreaOpts.SliderOpts(
 			widget.SliderOpts.Images(
 				&widget.SliderTrackImage{
-					Idle:  idleBackground,
-					Hover: hoverBackground,
+					Idle:  transparent,
+					Hover: transparent,
 				},
 				&widget.ButtonImage{
-					Idle:    idle,
-					Hover:   hover,
-					Pressed: pressed,
+					Idle:    transparent,
+					Hover:   transparent,
+					Pressed: transparent,
 				},
 			),
 		),
@@ -279,7 +283,7 @@ func makeAgentDetails() *widget.TextArea {
 	return textarea
 }
 
-func BuildUI(sim *Simulation) *ebitenui.UI {
+func BuildUI(sim *Simulation) (*ebitenui.UI, *widget.List, *widget.TextArea) {
 	rootContainer := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
 			widget.GridLayoutOpts.Columns(2),
@@ -321,19 +325,22 @@ func BuildUI(sim *Simulation) *ebitenui.UI {
 
 	paddingRightC := widget.NewInsetsSimple(1)
 	paddingRightC.Top = 20
-	paddingRightC.Right = 50
-	paddingRightC.Bottom = 350
+	paddingRightC.Right = 30
+	paddingRightC.Bottom = 10
 
 	rightContainer := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
 			widget.GridLayoutOpts.Columns(1),
 			widget.GridLayoutOpts.Padding(paddingRightC),
-			widget.GridLayoutOpts.Spacing(10, 10),
+			widget.GridLayoutOpts.Spacing(10, 130),
 			widget.GridLayoutOpts.Stretch([]bool{false}, []bool{true, false}))),
 	)
 
 	agentChoice := newAgentChoice(sim)
 	rightContainer.AddChild(agentChoice)
+
+	agentDetails := makeAgentDetails()
+	rightContainer.AddChild(agentDetails)
 
 	rootContainer.AddChild(leftContainer)
 	rootContainer.AddChild(rightContainer)
@@ -344,5 +351,5 @@ func BuildUI(sim *Simulation) *ebitenui.UI {
 		Container: rootContainer,
 	}
 
-	return &ui
+	return &ui, agentChoice, agentDetails
 }
