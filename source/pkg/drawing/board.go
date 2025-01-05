@@ -9,7 +9,7 @@ import (
 	"image/color"
 	"math/rand"
 	"os"
-	"simulation-soiree/source/pkg/types"
+	"simulation-soiree/source/pkg/agent"
 )
 
 type TilemapLayerJSON struct {
@@ -85,7 +85,7 @@ func DrawBoard(screen *ebiten.Image, board *TilemapJSON) {
 	*/
 }
 
-func DrawUI(screen *ebiten.Image, ui *TilemapJSON, agent *types.Agent) {
+func DrawUI(screen *ebiten.Image, ui *TilemapJSON, agent *agent.Agent) {
 	opts := ebiten.DrawImageOptions{}
 
 	for _, layer := range ui.Layers {
@@ -116,7 +116,7 @@ func DrawUI(screen *ebiten.Image, ui *TilemapJSON, agent *types.Agent) {
 	}
 
 	if agent != nil {
-		agtSprite := getAgentSprite(agent.SpriteNum)
+		agtSprite := GetAgentSprite(agent.SpriteNum)
 		drawImage(screen, 53, 33, agent.MovingDirection, agent.FrameCount, 2, agtSprite)
 
 		drawImage(screen, 55, 37, 2, 0, 1.5, imgFoodSheet)
@@ -124,17 +124,17 @@ func DrawUI(screen *ebiten.Image, ui *TilemapJSON, agent *types.Agent) {
 	}
 }
 
-func DrawAgents(screen *ebiten.Image, agts []*types.Agent, agent *types.Agent, drawPath bool) {
+func DrawAgents(screen *ebiten.Image, agts []*agent.Agent, agent *agent.Agent, drawPath bool) {
 
 	rand.Shuffle(len(agts), func(i, j int) {
 		agts[i], agts[j] = agts[j], agts[i]
 	})
 	for _, agt := range agts {
-		x := agt.Position.Position.X
-		y := agt.Position.Position.Y
+		x := agt.Position.X
+		y := agt.Position.Y
 
 		if agt == agent {
-			x0, y0 := agt.Position.Position.X*16, agt.Position.Position.Y*16
+			x0, y0 := agt.Position.X*16, agt.Position.Y*16
 			//x1, y1 := agt.Position.Position.X*16+16, agt.Position.Position.Y*16+16
 
 			vector.DrawFilledRect(screen,
@@ -150,11 +150,11 @@ func DrawAgents(screen *ebiten.Image, agts []*types.Agent, agent *types.Agent, d
 			*/
 		}
 
-		agtSprite := getAgentSprite(agt.SpriteNum)
+		agtSprite := GetAgentSprite(agt.SpriteNum)
 		drawImage(screen, x, y, agt.MovingDirection, agt.FrameCount, 1, agtSprite)
 
 		if (agt.CurrentPath != nil && len(agt.CurrentPath) > 0) && drawPath {
-			x0, y0 := agt.Position.Position.X*16+8, agt.Position.Position.Y*16+8
+			x0, y0 := agt.Position.X*16+8, agt.Position.Y*16+8
 			x1, y1 := agt.CurrentPath[0].X*16+8, agt.CurrentPath[0].Y*16+8
 			DrawLine(screen, float32(x0), float32(y0), float32(x1), float32(y1), 2, colornames.Lightgreen)
 			for i := 0; i < len(agt.CurrentPath)-1; i++ {

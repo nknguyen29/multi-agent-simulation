@@ -152,13 +152,21 @@ type AgentChoice struct {
 
 func makeAgentList(sim *Simulation) []any {
 	var agents []any
-	for _, agent := range sim.Board.AgentManager.Agents {
+	for _, agent := range sim.Environment.AllParticipants {
 		agents = append(agents, AgentChoice{id: fmt.Sprintf("%s", agent.ID)})
 	}
 
 	slices.SortFunc(agents, func(i, j any) int {
-		iId, _ := strconv.Atoi(strings.Split(i.(AgentChoice).id, "-")[1])
-		jId, _ := strconv.Atoi(strings.Split(j.(AgentChoice).id, "-")[1])
+		iParts := strings.Split(i.(AgentChoice).id, "-")
+		jParts := strings.Split(j.(AgentChoice).id, "-")
+
+		if len(iParts) < 2 || len(jParts) < 2 {
+			return 0 // If the ID format is incorrect, consider them equal
+		}
+
+		iId, _ := strconv.Atoi(iParts[1])
+		jId, _ := strconv.Atoi(jParts[1])
+
 		if iId < jId {
 			return -1
 		} else if iId > jId {

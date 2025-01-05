@@ -9,7 +9,7 @@ import (
 
 var imgTileSheet, imgFoodSheet, imgUISheet *ebiten.Image
 
-func getAgentSprite(id int) *ebiten.Image {
+func GetAgentSprite(id int) *ebiten.Image {
 	sprite, _, err := ebitenutil.NewImageFromFile(fmt.Sprintf("assets/characters/studentSprite%d.png", id))
 	if err != nil {
 		log.Fatal(err)
