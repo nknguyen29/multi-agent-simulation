@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	ScreenWidth  = 800
+	ScreenWidth  = 1136 // Match the window size from main.go
 	ScreenHeight = 800
 )
 
@@ -46,17 +46,33 @@ type Simulation struct {
 }
 
 func NewSimulation() Simulation {
-	sim := Simulation{}
+	sim := Simulation{
+		ScreenWidth:  ScreenWidth,
+		ScreenHeight: ScreenHeight,
+		TPS:          20,
+		Debug:        false,
+		Paused:       false,
+	}
 
-	// Initialize environment
-	sim.Environment = agent.NewEnvironment(50, 50) // Match the board dimensions
+	// Initialize environment with correct dimensions
+	sim.Environment = agent.NewEnvironment(50, 50)
 
-	// Setup zones and stands
+	// Setup environment components
 	setupEnvironment(sim.Environment)
 
-	// Create initial participants
-	for i := 0; i < 14; i++ {
-		participant := createParticipant(fmt.Sprintf("%d", i), sim.Environment) // TODO change name
+	// Initialize UI
+	sim.UI = BuildUI(&sim)
+
+	// Create participants and security agents
+	initializeAgents(&sim)
+
+	return sim
+}
+
+func initializeAgents(sim *Simulation) {
+	// Create participants
+	for i := 0; i < 15; i++ {
+		participant := createParticipant(fmt.Sprintf("%d", i), sim.Environment)
 		sim.Environment.AddParticipant(participant)
 	}
 
@@ -64,7 +80,7 @@ func NewSimulation() Simulation {
 	for i, zone := range sim.Environment.Zones {
 		securityAgent := &agent.SecurityAgent{
 			Agent: agent.Agent{
-				ID:          fmt.Sprintf("%d", i), // TODO change name
+				ID:          fmt.Sprintf("%d", i),
 				VisionRange: 100,
 				Position:    position.Position{X: zone.Position.X, Y: zone.Position.Y},
 				Environment: sim.Environment,
@@ -76,15 +92,12 @@ func NewSimulation() Simulation {
 		securityAgent.InitializePatrolPoints()
 		sim.Environment.AddSecurityAgent(securityAgent)
 	}
-
-	sim.ScreenWidth = ScreenWidth
-	sim.ScreenHeight = ScreenHeight
-	sim.TPS = 20
-
-	return sim
 }
 
 func setupEnvironment(env *agent.Environment) {
+	// Set entrance point
+	env.EntrancePoint = position.Position{X: 25, Y: 10}
+
 	// Create consumables
 	drinks := map[string]*object.Consumable{
 		"beer": {
@@ -107,17 +120,16 @@ func setupEnvironment(env *agent.Environment) {
 		},
 	}
 
-	// Create zones
+	// Create zones with explicit positions matching the tilemap
 	barZone := env.AddZone(
 		environment.BAR,
 		position.Position{X: 20, Y: 20},
 		50,
 	)
 
-	// Add toilet zone
 	env.AddZone(
 		environment.TOILETTES,
-		position.Position{X: 35, Y: 35},
+		position.Position{X: 35, Y: 15},
 		20,
 	)
 
@@ -143,16 +155,19 @@ func createParticipant(id string, env *agent.Environment) *agent.Participant {
 
 	personality := personalities[rand.Intn(len(personalities))]
 
-	return &agent.Participant{
+	startPos := env.EntrancePoint // Start at entrance point
+
+	participant := &agent.Participant{
 		Agent: agent.Agent{
-			ID:          id,
 			VisionRange: 50,
-			Position:    position.Position{X: 20, Y: 12},
+			Position:    startPos,
 			Environment: env,
 		},
 		Profile: agent.ParticipantProfile{
-			Personality:   personality,
-			InitialBudget: 50.0,
+			Personality:    personality,
+			InitialBudget:  50.0,
+			MetabolismRate: 1.0,
+			SocialRadius:   5.0,
 		},
 		State: agent.ParticipantState{
 			DrunkennessLevel:   rand.Float64() * 20,
@@ -161,4 +176,6 @@ func createParticipant(id string, env *agent.Environment) *agent.Participant {
 			LastActivityChange: time.Now(),
 		},
 	}
+
+	return participant
 }
