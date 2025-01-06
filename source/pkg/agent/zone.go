@@ -70,14 +70,43 @@ func (z *Zone) UpdateState() {
 }
 
 // AddParticipant adds a participant to the zone if it is not full
+// Update zone management to maintain proper participant tracking
 func (z *Zone) AddParticipant(p *Participant) bool {
+	// Check if participant is already in this zone
+	for _, existing := range z.Participants {
+		if existing == p {
+			return true // Already here
+		}
+	}
+
 	if len(z.Participants) < z.MaxCapacity {
 		z.Participants = append(z.Participants, p)
 		z.UpdateState()
+
+		// Update participant's current activity if appropriate
+		switch z.Type {
+		case environment.ESPACE_DANSE:
+			p.State.CurrentActivity = "dancing"
+		case environment.BAR:
+			p.State.CurrentActivity = "drinking"
+		case environment.TOILETTES:
+			p.State.CurrentActivity = "using_toilet"
+		}
+
 		return true
 	}
-	// Add to queue if zone is full
-	z.Queue = append(z.Queue, p)
+
+	// Only add to queue if not already in it
+	inQueue := false
+	for _, queued := range z.Queue {
+		if queued == p {
+			inQueue = true
+			break
+		}
+	}
+	if !inQueue {
+		z.Queue = append(z.Queue, p)
+	}
 	return false
 }
 

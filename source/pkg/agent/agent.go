@@ -29,11 +29,16 @@ type DecisionOutput struct {
 
 // Agent represents a generic agent with perception, deliberation, and action capabilities.
 type Agent struct {
-	VisionRange     int               // VisionRange defines how far the agent can see
-	Position        position.Position // Position represents the current position of the agent
-	LastPerception  PerceptionData    // Last perceived state of the environment
-	CurrentDecision DecisionOutput    // Current decision being executed
-	Environment     *Environment      // Reference to the environment
+	VisionRange     int                  // VisionRange defines how far the agent can see
+	Position        position.Position    // Position represents the current position of the agent
+	LastPerception  PerceptionData       // Last perceived state of the environment
+	CurrentDecision DecisionOutput       // Current decision being executed
+	Environment     *Environment         // Reference to the environment
+	ID              string               // Unique identifier for the agent
+	SpriteNum       int                  // Sprite number for animation
+	MovingDirection int                  // Direction of movement for animation
+	FrameCount      int                  // Frame count for animation
+	CurrentPath     []*position.Position // Current path for animation
 }
 
 // Perceive gathers information about the environment within vision range

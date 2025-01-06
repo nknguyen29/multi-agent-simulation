@@ -46,7 +46,7 @@ func NewEnvironment(width, height int) *Environment {
 	return &Environment{
 		Width:           width,
 		Height:          height,
-		EntrancePoint:   position.Position{X: 0, Y: 0},
+		EntrancePoint:   position.Position{X: 15, Y: 33},
 		Zones:           make([]*Zone, 0),
 		AllParticipants: make([]*Participant, 0),
 		SecurityAgents:  make([]*SecurityAgent, 0),
@@ -117,8 +117,17 @@ func (e *Environment) AddStand(stand *object.Stand, zone *Zone) {
 //	A pointer to the Zone at the specified position, or nil if no zone is found
 func (e *Environment) GetZoneAt(pos position.Position) *Zone {
 	for _, zone := range e.Zones {
-		// Simple box collision check - could be made more sophisticated
-		if abs(zone.Position.X-pos.X) <= 5 && abs(zone.Position.Y-pos.Y) <= 5 {
+		// Check if position is within zone boundaries
+		// Assuming zones are rectangular areas with the position at the center
+		zoneWidth := 4 // Adjust these values based on zone sizes
+		zoneHeight := 4
+
+		minX := zone.Position.X - zoneWidth/2
+		maxX := zone.Position.X + zoneWidth/2
+		minY := zone.Position.Y - zoneHeight/2
+		maxY := zone.Position.Y + zoneHeight/2
+
+		if pos.X >= minX && pos.X <= maxX && pos.Y >= minY && pos.Y <= maxY {
 			return zone
 		}
 	}
