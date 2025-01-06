@@ -1,0 +1,141 @@
+@startuml SimulationText
+skinparam classAttributeIconSize 0
+
+class Environment {
+  -Zones: Zone[]
+  -AllParticipants: Participant[]
+  -SecurityAgents: SecurityAgent[]
+  -Stands: Map<string, Stand>
+  -State: EnvironmentState
+  -Width: int
+  -Height: int
+  -EntrancePoint: Position
+  +AddZone(zoneType: TypeZone, pos: Position, capacity: int): Zone
+  +AddParticipant(p: Participant)
+  +AddSecurityAgent(s: SecurityAgent)
+  +AddStand(stand: Stand, zone: Zone)
+  +GetZoneAt(pos: Position): Zone
+  +UpdateState()
+  +RemoveParticipant(p: Participant)
+}
+
+class EnvironmentState {
+  +Time: time.Time
+  +GlobalNoise: float64
+  +GlobalCrowding: float64
+  +SecurityLevel: float64
+  +IncidentCount: int
+}
+
+class Zone {
+  -Type: TypeZone
+  -MaxCapacity: int
+  -Stands: Stand[]
+  -Participants: Participant[]
+  -Position: Position
+  -State: ZoneState
+  -Queue: Participant[]
+  +AddParticipant(p: Participant): bool
+  +RemoveParticipant(p: Participant)
+  +ProcessQueue()
+  +IsFull(): bool
+  +UpdateState()
+}
+
+class ZoneState {
+  +CurrentOccupancy: int
+  +CrowdingLevel: float64
+  +NoiseLevel: float64
+  +LastIncident: time.Time
+  +ActivityLevel: float64
+  +QueueLength: int
+  +ServiceEfficiency: float64
+}
+
+class Agent {
+  #VisionRange: int
+  #Position: Position
+  #LastPerception: PerceptionData
+  #CurrentDecision: DecisionOutput
+  #Environment: Environment
+  #ID: string
+  +Perceive(env: Environment): PerceptionData
+  +Deliberate(perception: PerceptionData): DecisionOutput
+  +Act(decision: DecisionOutput)
+  +Move(newPosition: Position)
+}
+
+class Participant {
+  -Profile: ParticipantProfile
+  -State: ParticipantState
+  -Satisfaction: SatisfactionGauges
+  -Friends: Participant[]
+  -Group: FriendGroup
+  -TimeSinceAlone: time.Time
+  -BroughtDrinks: Consumable[]
+  -LastUpdate: time.Time
+  +RunPDACycle()
+  +UpdateState(dt: time.Duration)
+  +Consume(c: Consumable): error
+  +Leave()
+}
+
+class SecurityAgent {
+  -AssignedZone: Zone
+  -LastPatrol: time.Time
+  -PatrolInterval: time.Duration
+  -PatrolPoints: PatrolPoint[]
+  -CurrentPointIndex: int
+  +Perceive(env: Environment): SecurityPerception
+  +Deliberate(perception: SecurityPerception): SecurityDecision
+  +Act(decision: SecurityDecision)
+  +RemoveParticipant(p: Participant)
+}
+
+class ParticipantProfile {
+  +Personality: PersonalityType
+  +ToleranceThreshold: float64
+  +SocialRadius: float64
+  +MetabolismRate: float64
+  +InitialBudget: float64
+  +PreferredActivities: string[]
+  +InteractionStyle: string
+}
+
+class ParticipantState {
+  +DrunkennessLevel: float64
+  +ToiletNeed: float64
+  +ThirstLevel: float64
+  +HungerLevel: float64
+  +TirednessLevel: float64
+  +DanceUrge: float64
+  +PersonalSpaceNeed: float64
+  +SocialNeed: float64
+  +RemainingBudget: float64
+  +HasLeftFlag: bool
+}
+
+class FriendGroup {
+  +Members: Participant[]
+  +Leader: Participant
+  +MeetingPoint: Position
+  +Activity: GroupActivity
+  +State: GroupState
+}
+
+' Relationships
+Environment "1" *-- "*" Zone
+Environment "1" *-- "*" Participant
+Environment "1" *-- "*" SecurityAgent
+
+Zone "1" *-- "*" Participant
+Zone "1" *-- "1" ZoneState
+
+Agent <|-- Participant
+Agent <|-- SecurityAgent
+
+Participant "1" *-- "1" ParticipantProfile
+Participant "1" *-- "1" ParticipantState
+Participant "*" --* "1" FriendGroup
+
+@enduml

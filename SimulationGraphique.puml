@@ -1,0 +1,123 @@
+@startuml SimulationGraphique
+
+' Core Types
+enum CellType {
+    NONE
+    WALL
+    BAR
+    FOOD
+    MUSIC
+    TOILETTE
+    CHILL
+}
+
+enum Action {
+    NOOP
+    MOVE
+    EAT
+    DRINK
+    DANCE
+    PEE
+}
+
+class Point2D {
+    + X: int
+    + Y: int
+}
+
+class Cell {
+    + Position: *Point2D
+    + Type: CellType
+    + Agents: []*Agent
+    + ToString(): string
+}
+
+' Board and Management
+class Board {
+    + Cases: [][]*Cell
+    + AgentManager: *AgentManager
+    + Generate()
+    + GetNeighbours(cell: Cell): []*Cell
+    + IsValidCell(cell: *Cell): bool
+}
+
+class AgentManager {
+    + Map: *[][]*Cell
+    + messIn: chan agentToManager
+    + Agents: []*Agent
+    + Count: int
+    + Start()
+    + GetAgent(id: string): (int, *Agent)
+    - startResources()
+    - executeResources(request: agentToManager)
+}
+
+' Agent Related Classes
+class Agent {
+    + ID: string
+    + Type: rune
+    + Body: HumanBody
+    + Stats: HumanStats
+    + Position: *Cell
+    + Target: *Cell
+    + MovingToTarget: bool
+    + Board: *Board
+    + Action: Action
+    + StackAction: []Action
+    + Behavior: HumanActions
+    + UpdateAgent()
+    + MoveToCell(cell: *Cell)
+}
+
+class HumanBody {
+    + Hungriness: float64
+    + Thirstiness: float64
+    + DanceDesire: float64
+    + PeeNeed: float64
+    + Drunkenness: float64
+}
+
+class HumanStats {
+    + Sociability: int
+    + Acuity: int
+}
+
+interface HumanActions {
+    + Deliberate()
+    + Act()
+}
+
+class StudentBehavior {
+    + ST: *Agent
+    + Deliberate()
+    + Act()
+}
+
+' Simulation and UI
+class Simulation {
+    + Board: *Board
+    + TPS: int
+    + Paused: bool
+    + Debug: bool
+    + SelectedAgent: string
+    + UI: *ebitenui.UI
+    + Update(): error
+    + Draw(screen: *ebiten.Image)
+    + Layout(outsideWidth, outsideHeight: int): (int, int)
+}
+
+' Relationships
+Board *-- "*" Cell
+Board *-- "1" AgentManager
+AgentManager *-- "*" Agent
+Agent *-- "1" HumanBody
+Agent *-- "1" HumanStats
+Agent *-- "1" Cell
+Cell *-- "1" Point2D
+Cell -- CellType
+Agent -- Action
+Agent *-- "1" HumanActions
+StudentBehavior ..|> HumanActions
+Simulation *-- "1" Board
+
+@enduml
