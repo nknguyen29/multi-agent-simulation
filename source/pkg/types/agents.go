@@ -60,6 +60,7 @@ func (h *Agent) actionToStr() (action string) {
 type Agent struct {
 	ID        string
 	Type      rune
+	Profile   rune
 	Body      HumanBody
 	Stats     HumanStats
 	SpriteNum int
@@ -100,7 +101,8 @@ type AgentComm struct {
 
 type FriendGroup struct {
 	ID      string
-	members []*Agent
+	Base    int
+	Members []*Agent
 }
 
 const (
@@ -214,9 +216,17 @@ func (h *Agent) AsLeft() bool {
 	return h.Body.Hungriness >= 100 || h.Body.Thirstiness >= 100 || h.Body.PeeNeed >= 100 || h.Body.Drunkenness >= 100
 }
 
+func (h *Agent) AsNoFriend() bool {
+	return len(h.FriendGroup.Members) <= 1 && h.FriendGroup.Base != 1
+}
+
 func (h *Agent) CloseUpdate() {
+	if h.AsNoFriend() {
+		h.ComOut = agentToManager{AgentID: h.ID, Action: "leaveNoFriends", Pos: h.Position, commOut: make(chan managerToAgent)}
+		h.Board.AgentManager.messIn <- h.ComOut
+	}
 	if h.AsLeft() {
-		h.ComOut = agentToManager{AgentID: h.ID, Action: "die", Pos: h.Position, commOut: make(chan managerToAgent)}
+		h.ComOut = agentToManager{AgentID: h.ID, Action: "leave", Pos: h.Position, commOut: make(chan managerToAgent)}
 		h.Board.AgentManager.messIn <- h.ComOut
 	}
 	if h.Body.Drunkenness < 0 {
@@ -241,18 +251,25 @@ func (h *Agent) UpdateAgent() {
 }
 
 func (h *Agent) ToString() string {
-	profile := ""
+	drinkType := ""
 	if h.Type == 'H' {
-		profile = "Hard Drinker"
+		drinkType = "Hard Drinker"
 	} else {
-		profile = "Soft Drinker"
+		drinkType = "Soft Drinker"
+	}
+	profile := ""
+	if h.Type == 'S' {
+		profile = "sociable"
+	} else {
+		profile = "Unsociable"
 	}
 	str := h.ID + " " + h.Position.ToString() + "\n"
-	str += profile + "\n\n"
+	str += drinkType + "\n"
+	str += profile + " " + h.FriendGroup.ID + "\n\n"
 	str += "--- Body ---" + "\n"
 	str += "Hungriness : " + fmt.Sprintf("%d", int(h.Body.Hungriness)) + "\n"
 	str += "Thirstiness : " + fmt.Sprintf("%d", int(h.Body.Thirstiness)) + "\n"
-	str += "DanceDesire : " + fmt.Sprintf("%d", int(h.Body.DanceDesire)) + "\n"
+	//str += "DanceDesire : " + fmt.Sprintf("%d", int(h.Body.DanceDesire)) + "\n"
 	str += "PeeNeed : " + fmt.Sprintf("%d", int(h.Body.PeeNeed)) + "\n"
 	str += "Drunkenness : " + fmt.Sprintf("%d", int(h.Body.Drunkenness)) + "\n\n"
 

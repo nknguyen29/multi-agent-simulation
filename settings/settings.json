@@ -1,6 +1,6 @@
 {
   "agents": {
-    "initialNumber": 30,
-    "drunkennessMalus": 5
+    "initialNumber": 40,
+    "drunkennessMalus": 3
   }
 }
