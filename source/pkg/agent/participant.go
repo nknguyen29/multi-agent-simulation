@@ -228,6 +228,23 @@ func (p *Participant) evaluateZoneAtmosphere(zone *Zone, noiseLevel float64) flo
 		}
 	}
 
+	// Add noise impact based on personality
+	switch p.Profile.Personality {
+	case PARTY_LOVER:
+		// Party lovers don't mind noise as much
+		atmosphere -= noiseLevel * 10
+	case SOCIAL:
+		// Social people prefer moderate noise levels
+		if noiseLevel > 0.6 {
+			atmosphere -= (noiseLevel - 0.6) * 30
+		}
+	default:
+		// Others prefer quieter areas
+		atmosphere -= noiseLevel * 20
+	}
+
+	return math.Min(100, math.Max(0, atmosphere))
+
 	// Adjust for crowding
 	crowdingFactor := float64(len(zone.Participants)) / float64(zone.MaxCapacity)
 	atmosphere -= (crowdingFactor - 0.5) * 20 // Penalty for overcrowding
@@ -369,6 +386,18 @@ func (p *Participant) UpdateState(dt time.Duration) {
 
 // UpdateSatisfaction calculates current satisfaction levels
 func (p *Participant) UpdateSatisfaction() {
+	perception := p.Perceive(p.Environment)
+
+	// Add noise impact on physical comfort
+	noiseImpact := perception.NoiseLevel * 20 // Scale noise impact
+	p.Satisfaction.PhysicalComfort = math.Max(0,
+		p.Satisfaction.PhysicalComfort-noiseImpact)
+
+	// Impact music satisfaction in loud areas
+	if perception.NoiseLevel > 0.7 {
+		p.Satisfaction.MusicSatisfaction *= 0.8 // Reduce music enjoyment in very noisy areas
+	}
+
 	// Physical comfort based on toilet need and personal space
 	p.Satisfaction.PhysicalComfort = 100 - ((p.State.ToiletNeed + p.State.PersonalSpaceNeed) / 2)
 
@@ -609,6 +638,14 @@ func (p Participant) String() string {
 }
 
 func (p *Participant) selectSocialTarget(friends []*Participant) *Participant {
+	perception := p.Perceive(p.Environment)
+
+	// Harder to socialize in noisy areas
+	if perception.NoiseLevel > 0.8 {
+		// Reduce social interaction range
+		p.Profile.SocialRadius *= 0.7
+	}
+
 	// Select friend with lowest satisfaction
 	var target *Participant
 	lowestSatisfaction := 100.0
