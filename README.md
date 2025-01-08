@@ -7,7 +7,6 @@
 ## Lancement du projet
 
 Dans le dossier `settings/settings.json`, vous pouvez modifier les paramètres de la simulation.
-
 ```json
 {
   "agents": {
@@ -16,6 +15,10 @@ Dans le dossier `settings/settings.json`, vous pouvez modifier les paramètres d
   }
 }
 ```
+
+`drunkennessMalus` correspond à la pénalité en cas de niveau d'alcollémie supérieur à 50%.
+Plus il est élevé, plus la pénalité est forte. (minimum 1 = pas de pénalité)
+
 
 Pour lancer la simulation, exécutez la commande `go run .`.
 
