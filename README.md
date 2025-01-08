@@ -4,6 +4,21 @@
 - Jauge de “satisfactions” pour chacun  
 - Gestion des files d’attente
 
+## Lancement du projet
+
+Dans le dossier `settings/settings.json`, vous pouvez modifier les paramètres de la simulation.
+
+```json
+{
+  "agents": {
+    "initialNumber": 40,
+    "drunkennessMalus": 3
+  }
+}
+```
+
+Pour lancer la simulation, exécutez la commande `go run .`.
+
 ## Problématique
 
 - Comment maximiser les satisfactions des participants en fonction de leur budget ?  
