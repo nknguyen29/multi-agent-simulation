@@ -25,7 +25,7 @@ func (stb *StudentBehavior) Deliberate() {
 	/** Stacked actions **/
 	if len(stb.ST.StackAction) > 0 {
 		if stb.ST.Body.Drunkenness > 50 {
-			if rand.Intn(settings.Setting.Agents.DrunkennessMalus) == 0 {
+			if rand.Intn(settings.Setting.Agents.DrunkennessMalus)+1 == 1 {
 				stb.ST.Action = stb.ST.StackAction[0]
 				stb.ST.StackAction = stb.ST.StackAction[1:]
 			}
@@ -37,7 +37,7 @@ func (stb *StudentBehavior) Deliberate() {
 	}
 
 	/** General actions **/
-	if stb.ST.Body.Thirstiness > 80 || stb.ST.Body.Hungriness > 80 {
+	if stb.ST.Body.Thirstiness > 80 || stb.ST.Body.Hungriness > 80 || stb.ST.Body.PeeNeed > 80 {
 		if !stb.ST.MovingToTarget {
 			stb.ST.Action = MOVE
 			return
@@ -149,7 +149,7 @@ func (stb *StudentBehavior) Act() {
 			if stb.ST.Type == 'S' {
 				stb.ST.Body.Drunkenness += 5
 			} else {
-				stb.ST.Body.Drunkenness += 17
+				stb.ST.Body.Drunkenness += 14
 			}
 			stb.ST.StackAction = append(stb.ST.StackAction, MOVE)
 		}

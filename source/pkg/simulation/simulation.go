@@ -47,6 +47,72 @@ type Simulation struct {
 	UI *ebitenui.UI
 }
 
+func getFriendGroup(p rune, friendNbr int, id int, agentListCopied []*types.Agent) *types.FriendGroup {
+
+	var friendGroup []*types.Agent
+	for i := 0; i < friendNbr; i++ {
+		if len(agentListCopied)-1 > i {
+			friendGroup = append(friendGroup, agentListCopied[i])
+			agentListCopied[i].Profile = p
+		}
+	}
+
+	return &types.FriendGroup{ID: fmt.Sprintf("friendGroup-%d", id), Members: friendGroup, Base: friendNbr}
+}
+
+func setFriendsGroup(sim *Simulation) {
+
+	agentListCopied := make([]*types.Agent, len(sim.Board.AgentManager.Agents))
+	_ = copy(agentListCopied, sim.Board.AgentManager.Agents)
+
+	rand.Shuffle(len(agentListCopied), func(i, j int) {
+		agentListCopied[i], agentListCopied[j] = agentListCopied[j], agentListCopied[i]
+	})
+	id := 0
+
+	for len(agentListCopied) > 0 {
+		var friendGrp *types.FriendGroup
+
+		if len(agentListCopied) == 1 {
+			friendGrp = &types.FriendGroup{ID: fmt.Sprintf("friendGroup-%d", id), Members: []*types.Agent{agentListCopied[0]}, Base: 1}
+			agentListCopied[0].Profile = 'U'
+		} else {
+			if rand.Intn(3) == 0 {
+				profile := 'S'
+				friendNbr := rand.Intn(3) + 2
+				if len(agentListCopied)-1 < friendNbr {
+					friendNbr = len(agentListCopied) - 1
+				}
+				friendGrp = getFriendGroup(profile, friendNbr, id, agentListCopied)
+			} else {
+				profile := 'U'
+				friendNbr := rand.Intn(2)
+				if len(agentListCopied)-1 < friendNbr {
+					friendNbr = len(agentListCopied) - 1
+				}
+				if friendNbr != 0 {
+					friendGrp = getFriendGroup(profile, friendNbr, id, agentListCopied)
+				} else {
+					friendGrp = &types.FriendGroup{ID: fmt.Sprintf("friendGroup-%d", id), Members: []*types.Agent{agentListCopied[0]}, Base: 1}
+				}
+			}
+		}
+
+		for _, friend := range friendGrp.Members {
+			friend.FriendGroup = friendGrp
+		}
+
+		for _, agtFriend := range friendGrp.Members {
+			for i, agt := range agentListCopied {
+				if agt.ID == agtFriend.ID {
+					agentListCopied = append(agentListCopied[:i], agentListCopied[i+1:]...)
+				}
+			}
+		}
+		id++
+	}
+}
+
 func NewSimulation() Simulation {
 
 	sim := Simulation{}
@@ -64,9 +130,10 @@ func NewSimulation() Simulation {
 			}
 		}
 		randPos := []int{-3, -2, -1, 0, 1, 2, 3}
+
 		ag := &types.Agent{
 			ID:   fmt.Sprintf("student-%d", i),
-			Type: []rune{'S', 'H'}[rand.Intn(2)],
+			Type: []rune{'S', 'H'}[rand.Intn(2)], //Soft or Hard Drinkers
 			Body: types.HumanBody{
 				Thirstiness: float64(int(rand.NormFloat64()*10 + 10)),
 				Hungriness:  float64(int(rand.NormFloat64()*10 + 10)),
@@ -91,6 +158,8 @@ func NewSimulation() Simulation {
 		sim.Board.AgentManager.Count++
 
 	}
+
+	setFriendsGroup(&sim)
 
 	sim.ScreenWidth = ScreenWidth
 	sim.ScreenHeight = ScreenHeight
